@@ -18,6 +18,20 @@ repositories {
     mavenCentral()
 }
 
+sourceSets {
+    mysqlIntegrationTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    mysqlIntegrationTestImplementation.extendsFrom testImplementation
+    mysqlIntegrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+    mysqlIntegrationTestCompileOnly.extendsFrom testCompileOnly
+    mysqlIntegrationTestAnnotationProcessor.extendsFrom testAnnotationProcessor
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-h2console'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -25,6 +39,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.flywaydb:flyway-mysql'
+    implementation 'org.springframework.security:spring-security-crypto'
     compileOnly 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
     runtimeOnly 'com.h2database:h2'
@@ -41,4 +56,13 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+tasks.register('mysqlIntegrationTest', Test) {
+    description = 'Runs member integration tests against the facenack_test MySQL database.'
+    group = 'verification'
+    testClassesDirs = sourceSets.mysqlIntegrationTest.output.classesDirs
+    classpath = sourceSets.mysqlIntegrationTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter tasks.named('test')
 }
