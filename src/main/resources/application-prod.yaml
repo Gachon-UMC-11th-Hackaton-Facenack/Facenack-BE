@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${DB_URL}           # 운영환경 MySQL 설정값
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate      # 테이블은 Flyway가 만들고, JPA는 엔티티와 맞는지만 검사
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
