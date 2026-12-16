@@ -35,12 +35,24 @@ ALTER TABLE post
 ALTER TABLE post
     ADD COLUMN generation_id BIGINT NOT NULL COMMENT '생성 결과 ID (결과 1개당 게시글 1개)' AFTER snack_id;
 
+-- 기존 행이 있으면 MySQL 이 generation_id 를 전부 0 으로 채우기 때문에,
+-- 바로 UNIQUE 를 걸면 Duplicate entry '0' 으로 실패합니다.
+-- DDL 은 롤백되지 않으므로 위 컬럼만 남은 채 마이그레이션이 멈춥니다.
+-- post_id 는 PK 라 값이 겹치지 않으므로 임시값으로 채워 충돌을 없앱니다.
+-- (운영 전 단계라 실제 영향 행은 0건입니다.)
+UPDATE post SET generation_id = post_id WHERE generation_id = 0;
+
 ALTER TABLE post
     ADD CONSTRAINT uk_post_generation UNIQUE (generation_id);
 
 -- 1-3) 댓글 수 (목록 카드에 표시, 댓글 작성/삭제 시 UPDATE 로 원자적 증감)
 ALTER TABLE post
     ADD COLUMN comment_count INT NOT NULL DEFAULT 0 COMMENT '댓글 수' AFTER like_count;
+
+-- DEFAULT 0 은 기존 행에도 0 을 넣기 때문에, 이미 달려 있던 댓글이 집계에서 빠집니다.
+-- 이후 증감은 +1/-1 로만 이뤄져 어긋난 값이 영구히 유지되므로 여기서 한 번 맞춥니다.
+UPDATE post p
+SET comment_count = (SELECT COUNT(*) FROM comment c WHERE c.post_id = p.post_id);
 
 -- 1-4) 노출 상태 (신고 10회 이상 누적 시 BLINDED)
 ALTER TABLE post
