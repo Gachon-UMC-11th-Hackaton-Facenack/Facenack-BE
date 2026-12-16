@@ -166,3 +166,66 @@ cd Facenack-BE
 ```
 
 > DB 접속 정보 등 환경 변수는 팀 채널에서 공유해요. 비밀 값은 절대 커밋하지 않아요.
+
+서버의 local/prod 실행 설정은 팀 공통 PR #6 통합 후 사용해요. 이 PR에는 개인 MySQL local 설정을 포함하지 않아요.
+아래 기본 빌드는 공통 실행 설정의 병합 여부와 관계없이 테스트 전용 H2 프로필로 검증해요.
+
+### 테스트
+
+기본 빌드 및 테스트는 MySQL 설치나 DB 환경 변수 없이 실행해요.
+`test` 프로필의 H2 인메모리 DB에서 Hibernate가 스키마를 생성·삭제하며 Flyway는 실행하지 않아요.
+서비스·MVC·DTO 테스트, 컨텍스트 로딩, H2 회원가입 및 닉네임 UNIQUE 검증을 포함해요.
+
+```bash
+./gradlew clean build
+```
+
+실제 MySQL 및 Flyway 검증은 별도 `mysqlIntegrationTest` 작업으로 실행해요.
+기존 MySQL 통합 테스트 8개를 유지하며 `facenack_test` 데이터베이스와 해당 계정의 DDL/DML 권한이 필요해요.
+다음은 Git Bash 기준이며, 비밀번호는 실행 시 입력해요.
+
+```bash
+(
+  export DB_USERNAME='facenack_app'
+  read -r -s -p '테스트 DB 비밀번호: ' DB_PASSWORD
+  printf '\n'
+  export DB_PASSWORD
+
+  ./gradlew mysqlIntegrationTest
+)
+```
+
+MySQL 테스트는 별도 source set과 `mysql-test` 프로필을 사용하며 접속 URL과 Flyway 대상 스키마를 `facenack_test`로 고정해요.
+원본 V1과 닉네임 UNIQUE 추가 V2를 Flyway로 적용하고 Hibernate의 `validate`로 매핑을 검증해요. SQL을 H2용으로 수정하지 않아요.
+테스트 데이터는 테스트별 트랜잭션 종료 시 롤백하며, DB 초기화나 기존 데이터 삭제를 하지 않아요.
+기본 빌드는 MySQL 테스트를 실행하지 않으므로 전체 검증에는 두 명령을 모두 실행해야 해요. CI 설정은 이 PR에서 변경하지 않아요.
+
+### 회원 API (Issue #3)
+
+두 API 모두 인증 없이 호출할 수 있어요. 로그인, JWT 및 인증 필터는 이번 구현 범위에 포함하지 않아요.
+
+| API | 성공 응답 | 검증/중복 응답 |
+| --- | --- | --- |
+| `POST /api/members/signup` | HTTP 201, `COMMON201`, `data.memberId` | 입력 오류: HTTP 400, `COMMON400_1` / 아이디 중복: HTTP 409, `MEMBER409` / 닉네임 중복: HTTP 409, `MEMBER409_2` |
+| `GET /api/members/check-login-id?loginId=...` | HTTP 200, `COMMON200`, `data.available` | 입력 오류: HTTP 400, `COMMON400_1` |
+
+아이디는 필수이며 영문 대소문자와 숫자만 사용해 4자 이상 12자 이하로 입력해요. 회원가입과 중복 확인에 같은 규칙을 적용해요.
+닉네임은 필수이며 2자 이상 10자 이하로 입력해요. 한글을 허용하고 공백만 있는 값은 허용하지 않아요.
+비밀번호는 필수이며 최소 8자, UTF-8 인코딩 기준 최대 72바이트예요. BCrypt로 해싱한 값만 저장해요.
+아이디 중복 확인은 사용 가능 여부만 알려주며 아이디를 예약하지 않아요.
+회원가입 시 아이디와 닉네임 중복을 사전 확인해요. 둘 다 중복이면 아이디 중복을 먼저 응답해요.
+DB의 `uk_member_login_id`, `uk_member_nickname` UNIQUE 제약조건 위반을 각각 `MEMBER409`, `MEMBER409_2`로 처리해요.
+닉네임 UNIQUE는 엔티티에 선언하고 V2 마이그레이션으로 추가했어요. 각 MySQL DB에 Flyway로 V2를 적용한 후 동시 요청의 닉네임 중복을 DB에서 최종 차단해요.
+기존 `login_id VARCHAR(50)`, `nickname VARCHAR(30)` 컬럼 길이와 V1 마이그레이션은 유지해요.
+필수 동의 항목은 프론트엔드에서 처리하며 회원가입 Request와 DB에 동의 필드를 추가하지 않아요.
+중복 확인에서 사용 가능/사용 중 모두 HTTP 200으로 응답하는 정책은 추후 팀 협의로 변경될 수 있어요.
+
+```bash
+curl -i -X POST 'http://localhost:8080/api/members/signup' \
+  -H 'Content-Type: application/json' \
+  --data '{"loginId":"facenack01","password":"password123!","nickname":"에코"}'
+
+curl -i 'http://localhost:8080/api/members/check-login-id?loginId=facenack01'
+```
+
+회원가입을 같은 아이디로 다시 요청하면 HTTP 409를 반환하고, 중복 확인은 `available: false`를 반환해요.

@@ -23,6 +23,7 @@ public enum ErrorCode implements BaseCode {
     // 회원
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER404", "존재하지 않는 회원입니다."),
     DUPLICATE_LOGIN_ID(HttpStatus.CONFLICT, "MEMBER409", "이미 사용 중인 아이디입니다."),
+    DUPLICATE_NICKNAME(HttpStatus.CONFLICT, "MEMBER409_2", "이미 사용 중인 닉네임입니다."),
     INVALID_PASSWORD(HttpStatus.UNAUTHORIZED, "MEMBER401", "아이디 또는 비밀번호가 일치하지 않습니다."),
 
     // 과자

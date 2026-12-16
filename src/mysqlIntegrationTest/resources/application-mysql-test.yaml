@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+    create-schemas: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
