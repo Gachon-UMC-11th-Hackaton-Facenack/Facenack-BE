@@ -202,7 +202,7 @@ MySQL 테스트는 별도 source set과 `mysql-test` 프로필을 사용하며 �
 
 ### 회원 API (Issue #3)
 
-회원 API는 모두 인증 없이 호출할 수 있어요. 로그인, JWT 및 인증 필터는 이번 구현 범위에 포함하지 않아요.
+아래 회원가입 및 중복 확인 API는 인증 없이 호출할 수 있어요. 로그인 및 내 정보 조회는 아래 Issue #10 항목을 참고해요.
 
 | API | 성공 응답 | 검증/중복 응답 |
 | --- | --- | --- |
@@ -235,3 +235,49 @@ curl -i --get 'http://localhost:8080/api/members/check-nickname' \
 ```
 
 회원가입을 같은 아이디로 다시 요청하면 HTTP 409를 반환하고, 중복 확인은 `available: false`를 반환해요.
+
+### 로그인 및 JWT 인증 (Issue #10)
+
+| API | 요청 | 성공 응답 data |
+| --- | --- | --- |
+| `POST /api/auth/login` | `{"loginId":"facenack01","password":"password1234"}` | `memberId`, `nickname`, `accessToken` |
+| `POST /api/auth/logout` | `Authorization: Bearer {accessToken}` | `null` |
+| `GET /api/members/me` | `Authorization: Bearer {accessToken}` | `memberId`, `loginId`, `nickname` |
+
+모두 성공 시 HTTP 200 / `COMMON200`을 반환해요. 아이디 또는 비밀번호가 다르면 HTTP 401 / `MEMBER401`을 반환해요.
+인증이 없거나 JWT가 만료·변조된 경우 HTTP 401 / `COMMON401`, 권한이 부족하면 HTTP 403 / `COMMON403`을 반환해요.
+Access Token은 HS256 서명, 발급자와 회원 ID 및 만료시간을 검증하며 발급 후 60분 동안 유효해요. 세션과 인증 쿠키는 사용하지 않아요.
+로그아웃은 프론트엔드에서 토큰을 삭제하는 MVP 방식이에요. 서버는 기존 토큰을 무효화하지 않으며, 삭제 전 복사된 토큰도 만료 전까지 사용할 수 있어요.
+Refresh Token, Redis 및 토큰 블랙리스트는 구현하지 않아요. 운영에서는 HTTPS를 사용하고 비밀번호·비밀키·토큰 원문을 로그에 남기지 마세요.
+
+#### 환경 변수
+
+- `JWT_SECRET`: 필수. 암호학적으로 무작위 생성한 최소 32바이트 키를 Base64로 인코딩한 값이에요. 운영 기본값은 없으며 누락·형식 오류·짧은 키는 서버 시작을 실패시켜요.
+- `CORS_ALLOWED_ORIGINS`: 프론트엔드 Origin을 쉼표로 구분해 명시해요. 미설정이면 교차 Origin 요청을 허용하지 않으며 와일드카드는 금지해요. Bearer 헤더 방식이므로 쿠키 credentials는 허용하지 않아요.
+
+Git Bash 개발용 예시예요. 키 생성 명령은 실제 비밀값을 저장소나 명령 이력에 직접 적지 않아요.
+
+```bash
+export JWT_SECRET="$(openssl rand -base64 32)"
+export CORS_ALLOWED_ORIGINS='http://localhost:3000,http://localhost:5173'
+./gradlew bootRun
+```
+
+운영 키는 비밀 관리 환경에서 주입하고 모든 서버 인스턴스가 같은 키를 사용해야 해요. 키를 바꾸면 기존 토큰을 검증할 수 없어요.
+이 명령은 JWT/CORS만 설정하며 DB 실행 환경은 팀 공통 PR #6 설정을 따라요. 공통 YAML 및 local/prod 프로필은 이번 작업에서 변경하지 않아요.
+테스트 프로필에만 테스트 전용 키가 있으며 기본 `./gradlew clean build`는 실제 JWT 비밀키나 MySQL 환경 변수를 요구하지 않아요.
+
+#### 팀원용 로그인 회원 식별
+
+컨트롤러에서 공통 인증 객체를 받아 `member.memberId()`를 사용해요.
+
+```java
+public ResponseEntity<ApiResponse<Long>> example(@AuthenticationPrincipal AuthenticatedMember member) {
+    return ApiResponse.success(SuccessCode.OK, member.memberId());
+}
+```
+
+`AuthenticatedMember`는 `org.example.facenack.global.security`, `AuthenticationPrincipal`은 `org.springframework.security.core.annotation` 패키지예요.
+게시글·댓글·과자 GET 조회와 Swagger, 회원가입·중복 확인·로그인은 공개하며 나머지 경로는 인증을 요구해요.
+공개 게시글 조회도 유효한 Bearer JWT가 있으면 같은 인증 객체를 받을 수 있어요. 비로그인 요청에서는 `member`가 null이므로 분기하세요.
+공개 API라도 잘못된 JWT를 보내면 `COMMON401`을 반환해요. 게시글·댓글 작성자 여부 등의 객체별 권한 검증은 각 담당 서비스에서 별도로 수행해야 해요.
