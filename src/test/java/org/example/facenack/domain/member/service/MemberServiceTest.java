@@ -50,7 +50,7 @@ class MemberServiceTest {
 
     @Test
     void signupSavesMemberWithBcryptPassword() {
-        MemberSignupRequest request = new MemberSignupRequest("facenack01", "password123!", "에코");
+        MemberSignupRequest request = new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true);
         Member savedMember = mock(Member.class);
         when(savedMember.getMemberId()).thenReturn(1L);
         when(memberRepository.saveAndFlush(any(Member.class))).thenReturn(savedMember);
@@ -73,7 +73,7 @@ class MemberServiceTest {
         when(memberRepository.existsByLoginId("facenack01")).thenReturn(true);
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코")))
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true)))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getBaseCode()).isEqualTo(ErrorCode.DUPLICATE_LOGIN_ID));
 
@@ -86,7 +86,7 @@ class MemberServiceTest {
         when(memberRepository.existsByNickname("에코")).thenReturn(true);
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코")))
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true)))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getBaseCode()).isEqualTo(ErrorCode.DUPLICATE_NICKNAME));
 
@@ -100,7 +100,7 @@ class MemberServiceTest {
         when(savedMember.getMemberId()).thenReturn(1L);
         when(memberRepository.saveAndFlush(any(Member.class))).thenReturn(savedMember);
 
-        memberService.signup(new MemberSignupRequest("facenack01", password, "에코"));
+        memberService.signup(new MemberSignupRequest("facenack01", password, password, "에코", true, true, true, true));
 
         ArgumentCaptor<Member> memberCaptor = ArgumentCaptor.forClass(Member.class);
         verify(memberRepository).saveAndFlush(memberCaptor.capture());
@@ -116,7 +116,7 @@ class MemberServiceTest {
                 .thenThrow(new DataIntegrityViolationException("Insert failed", constraintViolation));
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코")))
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true)))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getBaseCode()).isEqualTo(ErrorCode.DUPLICATE_LOGIN_ID));
     }
@@ -131,7 +131,7 @@ class MemberServiceTest {
                 .thenThrow(new DataIntegrityViolationException("Insert failed", constraintViolation));
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코")))
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true)))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getBaseCode()).isEqualTo(ErrorCode.DUPLICATE_NICKNAME));
     }
@@ -145,7 +145,7 @@ class MemberServiceTest {
                 .thenThrow(new DataIntegrityViolationException("Insert failed", constraintViolation));
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코")))
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true)))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getBaseCode()).isEqualTo(expectedError));
     }
@@ -160,7 +160,7 @@ class MemberServiceTest {
         when(memberRepository.saveAndFlush(any(Member.class))).thenThrow(failure);
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코"))).isSameAs(failure);
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true))).isSameAs(failure);
     }
 
     @Test
@@ -171,7 +171,7 @@ class MemberServiceTest {
         when(memberRepository.saveAndFlush(any(Member.class))).thenThrow(failure);
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코"))).isSameAs(failure);
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true))).isSameAs(failure);
     }
 
     @Test
@@ -180,7 +180,7 @@ class MemberServiceTest {
         when(memberRepository.saveAndFlush(any(Member.class))).thenThrow(failure);
 
         assertThatThrownBy(() -> memberService.signup(
-                new MemberSignupRequest("facenack01", "password123!", "에코"))).isSameAs(failure);
+                new MemberSignupRequest("facenack01", "password123!", "password123!", "에코", true, true, true, true))).isSameAs(failure);
     }
 
     @Test
@@ -198,6 +198,15 @@ class MemberServiceTest {
 
     private static Stream<String> passwordsAtByteLimit() {
         return Stream.of("a".repeat(72), "가".repeat(24), "😀".repeat(18), "a".repeat(68) + "😀");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void checkNicknameReturnsOppositeOfExistence(boolean exists) {
+        when(memberRepository.existsByNickname("과자왕")).thenReturn(exists);
+
+        assertThat(memberService.isNicknameAvailable("과자왕")).isEqualTo(!exists);
+        verify(memberRepository).existsByNickname("과자왕");
     }
 
     private static Stream<Arguments> h2UniqueConstraints() {

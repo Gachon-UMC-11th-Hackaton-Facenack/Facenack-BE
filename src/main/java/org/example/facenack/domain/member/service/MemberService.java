@@ -55,6 +55,10 @@ public class MemberService {
         return !memberRepository.existsByLoginId(loginId);
     }
 
+    public boolean isNicknameAvailable(String nickname) {
+        return !memberRepository.existsByNickname(nickname);
+    }
+
     private ErrorCode findDuplicateError(DataIntegrityViolationException exception) {
         Throwable cause = exception;
         while (cause != null) {

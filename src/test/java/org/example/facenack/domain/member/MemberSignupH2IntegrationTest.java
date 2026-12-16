@@ -86,7 +86,8 @@ class MemberSignupH2IntegrationTest {
 
     private static String signupBody(String loginId, String nickname) {
         return """
-                {"loginId":"%s","password":"password123!","nickname":"%s"}
+                {"loginId":"%s","password":"password123!","passwordConfirm":"password123!","nickname":"%s",
+                 "ageOver14":true,"termsAgreed":true,"privacyAgreed":true,"facePhotoAgreed":true}
                 """.formatted(loginId, nickname);
     }
 }

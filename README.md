@@ -24,7 +24,7 @@ Gachon UMC 11th Hackathon · Backend Repository
 
 | 기능 | 설명 |
 | --- | --- |
-|  회원 | 회원가입, 로그인, 아이디 중복 확인 |
+|  회원 | 회원가입, 로그인, 아이디·닉네임 중복 확인 |
 |  얼굴 분석 | 웹캠으로 촬영한 얼굴을 AI가 분석해 닮은 과자를 매핑해요. |
 |  이미지 생성 | 매핑된 과자의 프롬프트로 생성형 이미지를 만들어요. |
 |  커뮤니티 | 생성한 이미지를 글과 함께 게시하고, 최신순·좋아요순으로 볼 수 있어요. |
@@ -202,30 +202,36 @@ MySQL 테스트는 별도 source set과 `mysql-test` 프로필을 사용하며 �
 
 ### 회원 API (Issue #3)
 
-두 API 모두 인증 없이 호출할 수 있어요. 로그인, JWT 및 인증 필터는 이번 구현 범위에 포함하지 않아요.
+회원 API는 모두 인증 없이 호출할 수 있어요. 로그인, JWT 및 인증 필터는 이번 구현 범위에 포함하지 않아요.
 
 | API | 성공 응답 | 검증/중복 응답 |
 | --- | --- | --- |
 | `POST /api/members/signup` | HTTP 201, `COMMON201`, `data.memberId` | 입력 오류: HTTP 400, `COMMON400_1` / 아이디 중복: HTTP 409, `MEMBER409` / 닉네임 중복: HTTP 409, `MEMBER409_2` |
 | `GET /api/members/check-login-id?loginId=...` | HTTP 200, `COMMON200`, `data.available` | 입력 오류: HTTP 400, `COMMON400_1` |
+| `GET /api/members/check-nickname?nickname=...` | HTTP 200, `COMMON200`, `data.available` | 입력 오류: HTTP 400, `COMMON400_1` / 필수 파라미터 누락: HTTP 400, `COMMON400_3` |
 
 아이디는 필수이며 영문 대소문자와 숫자만 사용해 4자 이상 12자 이하로 입력해요. 회원가입과 중복 확인에 같은 규칙을 적용해요.
 닉네임은 필수이며 2자 이상 10자 이하로 입력해요. 한글을 허용하고 공백만 있는 값은 허용하지 않아요.
 비밀번호는 필수이며 최소 8자, UTF-8 인코딩 기준 최대 72바이트예요. BCrypt로 해싱한 값만 저장해요.
-아이디 중복 확인은 사용 가능 여부만 알려주며 아이디를 예약하지 않아요.
+아이디·닉네임 중복 확인은 사용 가능 여부만 알려주며 값을 예약하지 않아요. 닉네임 검증 및 비교 정책은 회원가입과 같아요.
 회원가입 시 아이디와 닉네임 중복을 사전 확인해요. 둘 다 중복이면 아이디 중복을 먼저 응답해요.
 DB의 `uk_member_login_id`, `uk_member_nickname` UNIQUE 제약조건 위반을 각각 `MEMBER409`, `MEMBER409_2`로 처리해요.
 닉네임 UNIQUE는 엔티티에 선언하고 V2 마이그레이션으로 추가했어요. 각 MySQL DB에 Flyway로 V2를 적용한 후 동시 요청의 닉네임 중복을 DB에서 최종 차단해요.
 기존 `login_id VARCHAR(50)`, `nickname VARCHAR(30)` 컬럼 길이와 V1 마이그레이션은 유지해요.
-필수 동의 항목은 프론트엔드에서 처리하며 회원가입 Request와 DB에 동의 필드를 추가하지 않아요.
+`passwordConfirm`은 필수이며 비밀번호와 같아야 해요. 두 비밀번호 원문은 DTO `toString()`에서 마스킹하고 확인값은 DB에 저장하지 않아요.
+`ageOver14`, `termsAgreed`, `privacyAgreed`, `facePhotoAgreed`는 누락·null·false를 허용하지 않으며 모두 true여야 해요.
+검증 실패 시 `COMMON400_1`의 `data`에 필드명별 오류 메시지를 반환해요. 동의 이력의 영구 저장은 이번 범위에 포함하지 않아요.
 중복 확인에서 사용 가능/사용 중 모두 HTTP 200으로 응답하는 정책은 추후 팀 협의로 변경될 수 있어요.
 
 ```bash
 curl -i -X POST 'http://localhost:8080/api/members/signup' \
   -H 'Content-Type: application/json' \
-  --data '{"loginId":"facenack01","password":"password123!","nickname":"에코"}'
+  --data '{"loginId":"facenack01","password":"password1234","passwordConfirm":"password1234","nickname":"과자왕","ageOver14":true,"termsAgreed":true,"privacyAgreed":true,"facePhotoAgreed":true}'
 
 curl -i 'http://localhost:8080/api/members/check-login-id?loginId=facenack01'
+
+curl -i --get 'http://localhost:8080/api/members/check-nickname' \
+  --data-urlencode 'nickname=과자왕'
 ```
 
 회원가입을 같은 아이디로 다시 요청하면 HTTP 409를 반환하고, 중복 확인은 `available: false`를 반환해요.

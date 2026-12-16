@@ -1,9 +1,13 @@
 package org.example.facenack.domain.member.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.member.dto.MemberLoginIdCheckRequest;
 import org.example.facenack.domain.member.dto.MemberLoginIdCheckResponse;
+import org.example.facenack.domain.member.dto.MemberNicknameCheckRequest;
+import org.example.facenack.domain.member.dto.MemberNicknameCheckResponse;
 import org.example.facenack.domain.member.dto.MemberSignupRequest;
 import org.example.facenack.domain.member.dto.MemberSignupResponse;
 import org.example.facenack.domain.member.service.MemberService;
@@ -15,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -23,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberController {
 
     private final MemberService memberService;
+    private final Validator validator;
 
     @PostMapping("/signup")
     public ResponseEntity<ApiResponse<MemberSignupResponse>> signup(@Valid @RequestBody MemberSignupRequest request) {
@@ -34,5 +40,16 @@ public class MemberController {
             @Valid @ModelAttribute MemberLoginIdCheckRequest request) {
         return ApiResponse.success(SuccessCode.OK,
                 new MemberLoginIdCheckResponse(memberService.isLoginIdAvailable(request.loginId())));
+    }
+
+    @GetMapping("/check-nickname")
+    public ResponseEntity<ApiResponse<MemberNicknameCheckResponse>> checkNickname(
+            @RequestParam("nickname") String nickname) {
+        var violations = validator.validate(new MemberNicknameCheckRequest(nickname));
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+        return ApiResponse.success(SuccessCode.OK,
+                new MemberNicknameCheckResponse(memberService.isNicknameAvailable(nickname)));
     }
 }

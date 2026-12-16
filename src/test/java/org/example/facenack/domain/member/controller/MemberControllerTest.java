@@ -197,7 +197,67 @@ class MemberControllerTest {
 
     private static String signupBody(String loginId, String password, String nickname) {
         return """
-                {"loginId":"%s","password":"%s","nickname":"%s"}
-                """.formatted(loginId, password, nickname);
+                {"loginId":"%s","password":"%s","passwordConfirm":"%s","nickname":"%s","ageOver14":true,"termsAgreed":true,"privacyAgreed":true,"facePhotoAgreed":true}
+                """.formatted(loginId, password, password, nickname);
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidConfirmationAndAgreements")
+    void signupRejectsInvalidConfirmationAndAgreements(String body, String field) throws Exception {
+        mockMvc.perform(post("/api/members/signup").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON400_1"))
+                .andExpect(jsonPath("$.data." + field).isString());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void checkNicknameReturnsAvailabilityWithOk(boolean available) throws Exception {
+        when(memberService.isNicknameAvailable("과자왕")).thenReturn(available);
+
+        mockMvc.perform(get("/api/members/check-nickname").param("nickname", "과자왕"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isSuccess").value(true))
+                .andExpect(jsonPath("$.code").value("COMMON200"))
+                .andExpect(jsonPath("$.data.available").value(available));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "가", "가나다라마바사아자차카"})
+    void checkNicknameRejectsInvalidInput(String nickname) throws Exception {
+        mockMvc.perform(get("/api/members/check-nickname").param("nickname", nickname))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON400_1"))
+                .andExpect(jsonPath("$.data.nickname").isString());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void checkNicknameRejectsMissingParameter() throws Exception {
+        mockMvc.perform(get("/api/members/check-nickname"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON400_3"));
+
+        verifyNoInteractions(memberService);
+    }
+
+    private static Stream<Arguments> invalidConfirmationAndAgreements() {
+        String body = signupBody("facenack01", "password123!", "과자왕");
+        Stream<Arguments> confirmations = Stream.of(
+                Arguments.of(body.replace(",\"passwordConfirm\":\"password123!\"", ""), "passwordConfirm"),
+                Arguments.of(body.replace("\"passwordConfirm\":\"password123!\"", "\"passwordConfirm\":null"), "passwordConfirm"),
+                Arguments.of(body.replace("\"passwordConfirm\":\"password123!\"", "\"passwordConfirm\":\"   \""), "passwordConfirm"),
+                Arguments.of(body.replace("\"passwordConfirm\":\"password123!\"", "\"passwordConfirm\":\"different123!\""), "passwordConfirm")
+        );
+        Stream<Arguments> agreements = Stream.of("ageOver14", "termsAgreed", "privacyAgreed", "facePhotoAgreed")
+                .flatMap(field -> Stream.of(
+                        Arguments.of(body.replace(",\"" + field + "\":true", ""), field),
+                        Arguments.of(body.replace("\"" + field + "\":true", "\"" + field + "\":null"), field),
+                        Arguments.of(body.replace("\"" + field + "\":true", "\"" + field + "\":false"), field)
+                ));
+        return Stream.concat(confirmations, agreements);
     }
 }
