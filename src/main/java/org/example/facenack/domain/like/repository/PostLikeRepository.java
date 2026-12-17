@@ -12,30 +12,27 @@ import java.util.List;
 public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 
     /**
-     * 좋아요를 등록한다. 이미 누른 상태라면 아무 일도 일어나지 않고, 에러도 내지 않는다.
+     * 좋아요를 등록한다. 이미 눌러둔 상태라면 UNIQUE 제약에 걸려 예외가 난다.
      *
-     * <p>둘 중 어느 쪽이었는지는 반환값으로 알 수 있다.
-     * <ul>
-     *   <li>1 : 이번에 새로 눌렀다 → {@code post.like_count} 를 +1 한다.</li>
-     *   <li>0 : 이미 눌러둔 상태였다 → 아무것도 하지 않는다.</li>
-     * </ul>
+     * <p>호출하는 쪽에서 {@code DataIntegrityViolationException} 을 잡아 "이미 누름"으로 처리한다.
+     * 게시물이 있는지는 서비스가 먼저 확인하므로, 여기서 날 수 있는 제약 위반은 좋아요 중복뿐이다.
      *
-     * <p>"먼저 조회해서 없으면 INSERT" 하는 방식은 쓰지 않았다. 하트를 빠르게 두 번 누르면 두 요청이
-     * 모두 "아직 없음"을 보고 INSERT 를 시도해 한쪽이 에러로 떨어진다.
-     * UNIQUE 제약({@code uk_post_like_post_member})에 맡기면 DB 가 한 번만 통과시킨다.
+     * <p>"먼저 조회해서 없으면 INSERT" 만으로는 부족하다. 하트를 빠르게 두 번 누르면 두 요청이 모두
+     * "아직 없음"을 보고 INSERT 를 시도한다. 마지막 방어선은 DB 의 UNIQUE 제약
+     * ({@code uk_post_like_post_member}) 에 둔다.
      *
-     * <p>{@code INSERT IGNORE} 를 쓰지 않은 이유: 그쪽은 중복뿐 아니라 존재하지 않는 게시물에 눌렀을
-     * 때도 에러 대신 0 을 돌려준다. 그러면 "이미 눌렀음"과 구분할 수 없다.
-     * {@code ON DUPLICATE KEY UPDATE} 는 중복만 넘기고 나머지는 예외로 던진다.
-     * (로컬 MySQL 8.0 에서 확인: 중복 0, 신규 1, 없는 게시물 ERROR 1452)
+     * <p>{@code ON DUPLICATE KEY UPDATE} 로 중복을 삼키고 영향 행 수로 신규/중복을 가르는 방법은 쓰지
+     * 않는다. Connector/J 는 기본값({@code useAffectedRows=false})에서 {@code CLIENT_FOUND_ROWS} 를
+     * 켜기 때문에, 값이 바뀌지 않은 행도 1로 보고한다. 그러면 중복인데도 1이 돌아와 좋아요 수가 계속
+     * 늘어난다. 로컬 MySQL 8.0 + Connector/J 26.10 에서 확인했다(기본값 1, {@code useAffectedRows=true} 0).
+     * 접속 URL 옵션에 정확성을 기대는 방식이라 예외로 판단하도록 바꿨다.
      */
     @Modifying
     @Query(value = """
             INSERT INTO post_like (post_id, member_id, created_at, updated_at)
             VALUES (:postId, :memberId, NOW(6), NOW(6))
-            ON DUPLICATE KEY UPDATE post_id = post_id
             """, nativeQuery = true)
-    int insertIgnoringDuplicate(@Param("postId") Long postId, @Param("memberId") Long memberId);
+    void insertLike(@Param("postId") Long postId, @Param("memberId") Long memberId);
 
     /**
      * 좋아요를 취소한다.
