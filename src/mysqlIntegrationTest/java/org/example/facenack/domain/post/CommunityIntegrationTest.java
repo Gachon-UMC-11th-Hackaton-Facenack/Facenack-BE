@@ -324,7 +324,7 @@ class CommunityIntegrationTest {
         assertThat(postRepository.findById(postId)).isPresent();
     }
 
-    /** 숨겨진 글도 작성자는 지울 수 있다. 10 에 숨긴 게시물 전용 화면이 있고 거기서도 삭제가 된다. */
+    /** 숨겨진 글은 화면에 안 뜨지만, 작성자가 영영 지울 수 없게 막지는 않는다. */
     @Test
     void writerCanDeleteBlindedPost() {
         blindPost();

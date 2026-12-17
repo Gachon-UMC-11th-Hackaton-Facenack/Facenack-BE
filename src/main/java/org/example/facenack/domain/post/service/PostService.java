@@ -74,8 +74,9 @@ public class PostService {
      * <p>hard delete 다. 댓글·좋아요는 FK 의 {@code ON DELETE CASCADE} 로 함께 지워지므로
      * 여기서 따로 지우지 않는다.
      *
-     * <p>숨겨진 글도 작성자는 지울 수 있다. 10 에 숨긴 게시물 전용 화면이 있고 거기서도 삭제가 된다.
-     * 그래서 상세 조회와 달리 {@code status} 를 보지 않는다.
+     * <p>상세 조회와 달리 {@code status} 를 보지 않는다. 숨겨진 글은 상세(09)에서도 내 게시물(10)
+     * 에서도 노출되지 않아 화면상 삭제 버튼이 뜨지 않지만, 작성자가 자기 글을 영영 지울 수 없게
+     * 막을 이유는 없다.
      */
     @Transactional
     public void deletePost(Long postId, Long memberId) {
