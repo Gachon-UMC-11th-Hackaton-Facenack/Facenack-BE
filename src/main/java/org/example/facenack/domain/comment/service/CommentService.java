@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 게시물 댓글 조회·작성·삭제 (와이어프레임 09 ④).
+ * 게시물 댓글 조회·작성·삭제 (와이어프레임 09).
  *
  * <p>{@code post.comment_count} 는 "보이는 댓글 수"다. 작성하면 올리고, 지우면 내린다.
  * 신고 누적으로 가려진 댓글도 목록에서 빠지므로 가릴 때 같이 내려야 숫자가 맞는다.

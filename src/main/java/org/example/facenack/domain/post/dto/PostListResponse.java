@@ -11,7 +11,7 @@ import java.util.Set;
  * <p>공통 페이지네이션 형식({@code content}, {@code offset}, {@code limit},
  * {@code totalElements}, {@code hasNext})을 따른다.
  *
- * <p>{@code hasNext} 는 ⑤ "더 없으면 버튼 숨김"에 쓴다. 프론트가 직접 계산하지 않아도 되도록
+ * <p>{@code hasNext} 는 08 의 "더 없으면 「더 보기」 숨김"에 쓴다. 프론트가 직접 계산하지 않아도 되도록
  * 서버가 내려준다.
  */
 public record PostListResponse(
