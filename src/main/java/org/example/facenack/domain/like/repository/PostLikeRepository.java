@@ -6,6 +6,9 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
+
 public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 
     /**
@@ -47,6 +50,23 @@ public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
             """, nativeQuery = true)
     int deleteLike(@Param("postId") Long postId, @Param("memberId") Long memberId);
 
-    /** 상세 조회에서 "내가 누른 좋아요인지"(isLiked) 를 채울 때 쓴다. */
+    /** 상세 조회에서 "내가 누른 좋아요인지"(liked) 를 채울 때 쓴다. */
     boolean existsByPostIdAndMemberId(Long postId, Long memberId);
+
+    /**
+     * 주어진 게시물 중 이 회원이 좋아요를 누른 것들의 식별자를 돌려준다.
+     *
+     * <p>목록 응답에도 {@code liked} 가 들어간다. 게시물마다 {@link #existsByPostIdAndMemberId} 를
+     * 부르면 한 화면에 9~12번 질의가 나가므로, 한 번에 모아서 묻고 결과를 Set 으로 들고 쓴다.
+     *
+     * <p>인덱스: {@code uk_post_like_post_member (post_id, member_id)}.
+     * 비로그인 조회에서는 아예 호출하지 않는다. 빈 목록을 IN 에 넣으면 문법 오류가 난다.
+     */
+    @Query(value = """
+            SELECT post_id
+            FROM post_like
+            WHERE member_id = :memberId AND post_id IN (:postIds)
+            """, nativeQuery = true)
+    List<Long> findLikedPostIds(@Param("memberId") Long memberId,
+                                @Param("postIds") Collection<Long> postIds);
 }

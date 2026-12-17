@@ -33,12 +33,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      */
     @Query(value = """
             SELECT p.post_id          AS postId,
+                   p.member_id        AS memberId,
                    p.snack_id         AS snackId,
                    s.name             AS snackName,
                    m.nickname         AS nickname,
                    p.result_image_url AS resultImageUrl,
                    p.like_count       AS likeCount,
-                   p.comment_count    AS commentCount
+                   p.comment_count    AS commentCount,
+                   p.created_at       AS createdAt
             FROM post p
             JOIN member m ON m.member_id = p.member_id
             JOIN snack  s ON s.snack_id  = p.snack_id
@@ -59,12 +61,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      */
     @Query(value = """
             SELECT p.post_id          AS postId,
+                   p.member_id        AS memberId,
                    p.snack_id         AS snackId,
                    s.name             AS snackName,
                    m.nickname         AS nickname,
                    p.result_image_url AS resultImageUrl,
                    p.like_count       AS likeCount,
-                   p.comment_count    AS commentCount
+                   p.comment_count    AS commentCount,
+                   p.created_at       AS createdAt
             FROM post p
             JOIN member m ON m.member_id = p.member_id
             JOIN snack  s ON s.snack_id  = p.snack_id

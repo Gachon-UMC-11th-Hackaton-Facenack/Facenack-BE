@@ -1,5 +1,7 @@
 package org.example.facenack.domain.post.repository.projection;
 
+import java.time.LocalDateTime;
+
 /**
  * 커뮤니티 목록 카드 1개에 필요한 값 (와이어프레임 08).
  *
@@ -12,6 +14,9 @@ package org.example.facenack.domain.post.repository.projection;
 public interface PostSummaryProjection {
 
     Long getPostId();
+
+    /** 작성자 식별자. 화면에는 닉네임만 보이지만 응답의 writer 에 함께 담긴다. */
+    Long getMemberId();
 
     Long getSnackId();
 
@@ -27,4 +32,6 @@ public interface PostSummaryProjection {
     int getLikeCount();
 
     int getCommentCount();
+
+    LocalDateTime getCreatedAt();
 }
