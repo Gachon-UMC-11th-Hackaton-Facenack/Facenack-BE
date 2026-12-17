@@ -5,6 +5,8 @@ import org.example.facenack.domain.member.dto.MemberSignupResponse;
 import org.example.facenack.domain.member.service.MemberService;
 import org.example.facenack.global.code.ErrorCode;
 import org.example.facenack.global.exception.CustomException;
+import org.example.facenack.global.security.JwtConfig;
+import org.example.facenack.global.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +15,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -27,6 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(MemberController.class)
+@Import({SecurityConfig.class, JwtConfig.class})
+@ActiveProfiles("test")
 class MemberControllerTest {
 
     @Autowired
