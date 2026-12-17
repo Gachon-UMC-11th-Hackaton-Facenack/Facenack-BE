@@ -1,0 +1,139 @@
+package org.example.facenack.domain.post.repository;
+
+import org.example.facenack.domain.post.entity.Post;
+import org.example.facenack.domain.post.entity.PostStatus;
+import org.example.facenack.domain.post.repository.projection.PostDetailProjection;
+import org.example.facenack.domain.post.repository.projection.PostSummaryProjection;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * 커뮤니티 게시물 조회·집계.
+ *
+ * <p>Member·Snack 엔티티가 다른 담당 영역이라 연관관계를 걸지 않았다. 닉네임·과자상 이름이 필요한
+ * 조회는 네이티브 조인 + 인터페이스 프로젝션으로 처리한다.
+ *
+ * <p>정렬 기준마다 메서드를 나눈 것은 의도적이다. 하나의 쿼리에서 ORDER BY 를 분기하면
+ * 옵티마이저가 인덱스를 고르지 못한다.
+ */
+public interface PostRepository extends JpaRepository<Post, Long> {
+
+    /**
+     * 커뮤니티 목록 - 좋아요순 (기본 정렬).
+     *
+     * <p>좋아요 수가 같으면 최신 글이 앞에 온다. {@code post_id} 를 2차 정렬에 둔 것은 보기 좋으라고가
+     * 아니라, 동점일 때 순서가 매번 달라지면 다음 페이지에서 같은 글이 또 나오거나 누락되기 때문이다.
+     *
+     * <p>인덱스: {@code idx_post_status_like_count (status, like_count, post_id)} 역방향 스캔.
+     */
+    @Query(value = """
+            SELECT p.post_id          AS postId,
+                   p.member_id        AS memberId,
+                   p.snack_id         AS snackId,
+                   s.name             AS snackName,
+                   m.nickname         AS nickname,
+                   p.result_image_url AS resultImageUrl,
+                   p.like_count       AS likeCount,
+                   p.comment_count    AS commentCount,
+                   p.created_at       AS createdAt
+            FROM post p
+            JOIN member m ON m.member_id = p.member_id
+            JOIN snack  s ON s.snack_id  = p.snack_id
+            WHERE p.status = 'PUBLIC'
+            ORDER BY p.like_count DESC, p.post_id DESC
+            LIMIT :limit OFFSET :offset
+            """, nativeQuery = true)
+    List<PostSummaryProjection> findPublicPostsOrderByLikeCount(@Param("offset") int offset,
+                                                                @Param("limit") int limit);
+
+    /**
+     * 커뮤니티 목록 - 최신순.
+     *
+     * <p>{@code post_id} 는 AUTO_INCREMENT 라 생성 순서와 일치하므로 {@code created_at} 대신 쓴다.
+     * 같은 초에 올라온 글이 있어도 순서가 흔들리지 않는다.
+     *
+     * <p>인덱스: {@code idx_post_status_id (status, post_id)} 역방향 스캔.
+     */
+    @Query(value = """
+            SELECT p.post_id          AS postId,
+                   p.member_id        AS memberId,
+                   p.snack_id         AS snackId,
+                   s.name             AS snackName,
+                   m.nickname         AS nickname,
+                   p.result_image_url AS resultImageUrl,
+                   p.like_count       AS likeCount,
+                   p.comment_count    AS commentCount,
+                   p.created_at       AS createdAt
+            FROM post p
+            JOIN member m ON m.member_id = p.member_id
+            JOIN snack  s ON s.snack_id  = p.snack_id
+            WHERE p.status = 'PUBLIC'
+            ORDER BY p.post_id DESC
+            LIMIT :limit OFFSET :offset
+            """, nativeQuery = true)
+    List<PostSummaryProjection> findPublicPostsOrderByLatest(@Param("offset") int offset,
+                                                             @Param("limit") int limit);
+
+    /** 목록 응답의 전체 개수. 「더 보기」를 더 눌러도 되는지 프론트가 판단하는 데 쓴다. */
+    long countByStatus(PostStatus status);
+
+    /**
+     * 게시물 상세 (와이어프레임 09).
+     *
+     * <p>숨김(BLINDED) 글은 조회되지 않는다. 빈 결과를 404 로 바꾸는 것은 서비스의 몫이다.
+     * 신고로 가려진 글을 상세에서 어떻게 보여줄지는 아직 정해지지 않았고, 목록에서 빠지는 것과 같은
+     * 기준을 적용해 둔 상태다.
+     */
+    @Query(value = """
+            SELECT p.post_id          AS postId,
+                   p.member_id        AS memberId,
+                   p.snack_id         AS snackId,
+                   s.name             AS snackName,
+                   m.nickname         AS nickname,
+                   p.result_image_url AS resultImageUrl,
+                   p.content          AS content,
+                   p.like_count       AS likeCount,
+                   p.comment_count    AS commentCount,
+                   p.created_at       AS createdAt
+            FROM post p
+            JOIN member m ON m.member_id = p.member_id
+            JOIN snack  s ON s.snack_id  = p.snack_id
+            WHERE p.post_id = :postId AND p.status = 'PUBLIC'
+            """, nativeQuery = true)
+    Optional<PostDetailProjection> findPublicDetailById(@Param("postId") Long postId);
+
+    /**
+     * 좋아요 수 증감.
+     *
+     * <p>엔티티 값을 읽어 +1 해서 저장하면, 두 요청이 같은 값을 읽은 뒤 각자 저장해 한 번이 사라진다.
+     * DB 에서 직접 {@code like_count + 1} 하면 행 잠금이 걸려 유실되지 않는다.
+     * 그래서 {@link Post#getLikeCount()} 는 {@code insertable·updatable = false} 로 막아 두었다.
+     */
+    @Modifying
+    @Query(value = "UPDATE post SET like_count = like_count + 1 WHERE post_id = :postId", nativeQuery = true)
+    int increaseLikeCount(@Param("postId") Long postId);
+
+    /** {@code like_count > 0} 조건은 어떤 경로로든 음수가 되는 것을 막는 안전장치다. */
+    @Modifying
+    @Query(value = """
+            UPDATE post SET like_count = like_count - 1
+            WHERE post_id = :postId AND like_count > 0
+            """, nativeQuery = true)
+    int decreaseLikeCount(@Param("postId") Long postId);
+
+    @Modifying
+    @Query(value = "UPDATE post SET comment_count = comment_count + 1 WHERE post_id = :postId", nativeQuery = true)
+    int increaseCommentCount(@Param("postId") Long postId);
+
+    @Modifying
+    @Query(value = """
+            UPDATE post SET comment_count = comment_count - 1
+            WHERE post_id = :postId AND comment_count > 0
+            """, nativeQuery = true)
+    int decreaseCommentCount(@Param("postId") Long postId);
+}
