@@ -8,9 +8,17 @@ spring:
     hibernate:
       ddl-auto: create-drop   # 로컬 환경: 엔티티 기준으로 스키마 자동 생성
     show-sql: true
+    defer-datasource-initialization: true   # 테이블 생성 후에 초기 데이터 SQL 실행
     properties:
       hibernate:
         format_sql: true
+
+  # 로컬 과자 초기 데이터
+  sql:
+    init:
+      mode: always
+      data-locations: classpath:db/local/snack-data.sql
+      encoding: UTF-8
 
   # flyway : 로컬에서는 사용 x
   flyway:
@@ -19,3 +27,8 @@ spring:
   h2:
     console:
       enabled: true
+
+# 로컬 로그를 파일로도 남김 (logs/ 는 git 제외)
+logging:
+  file:
+    name: logs/facenack-local.log
