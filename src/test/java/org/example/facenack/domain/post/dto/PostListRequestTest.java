@@ -13,8 +13,8 @@ class PostListRequestTest {
         PostListRequest request = new PostListRequest(null, null, null);
 
         assertThat(request.sortType()).isEqualTo(PostSortType.LIKES);
-        assertThat(request.limit()).isEqualTo(12);
-        assertThat(request.offset()).isZero();
+        assertThat(request.offsetOrDefault()).isZero();
+        assertThat(request.limitOrDefault()).isEqualTo(12);
     }
 
     @ParameterizedTest
@@ -23,18 +23,24 @@ class PostListRequestTest {
         assertThat(new PostListRequest(sort, null, null).sortType()).isEqualTo(expected);
     }
 
-    /** 「더 보기」를 누를 때마다 offset 이 size 만큼 움직여야 같은 글이 또 나오거나 빠지지 않는다. */
+    /**
+     * 08 좋아요순은 첫 화면 9개, 「더 보기」부터 12개씩이다. 받은 값을 그대로 넘기지 않고 서버가
+     * 페이지 번호로 계산하면 두 번째 요청이 9 가 아니라 12 에서 시작해 글 3개가 빠진다.
+     */
     @ParameterizedTest
-    @CsvSource({"0, 12, 0", "1, 12, 12", "2, 12, 24", "3, 9, 27"})
-    void offsetIsPageTimesSize(int page, int size, int expectedOffset) {
-        PostListRequest request = new PostListRequest(null, page, size);
+    @CsvSource({"0, 9", "9, 12", "21, 12", "33, 12"})
+    void passesOffsetAndLimitThroughUnchanged(int offset, int limit) {
+        PostListRequest request = new PostListRequest("likes", offset, limit);
 
-        assertThat(request.limit()).isEqualTo(size);
-        assertThat(request.offset()).isEqualTo(expectedOffset);
+        assertThat(request.offsetOrDefault()).isEqualTo(offset);
+        assertThat(request.limitOrDefault()).isEqualTo(limit);
     }
 
     @Test
-    void usesDefaultSizeWhenOnlyPageIsGiven() {
-        assertThat(new PostListRequest(null, 2, null).offset()).isEqualTo(24);
+    void usesDefaultLimitWhenOnlyOffsetIsGiven() {
+        PostListRequest request = new PostListRequest(null, 9, null);
+
+        assertThat(request.offsetOrDefault()).isEqualTo(9);
+        assertThat(request.limitOrDefault()).isEqualTo(12);
     }
 }
