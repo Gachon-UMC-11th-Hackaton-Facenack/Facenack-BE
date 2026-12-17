@@ -89,71 +89,9 @@ src/main/resources
 
 <br>
 
-
-### 공통 응답 형식
-
-모든 API는 아래 형식으로 응답합니다.
-
-```json
-{
-  "isSuccess": true,
-  "code": "COMMON200",
-  "message": "요청에 성공했습니다.",
-  "data": { }
-}
-```
-
-- 비즈니스 예외는 `throw new CustomException(ErrorCode.POST_NOT_FOUND)`처럼 던지면 `GlobalExceptionHandler`가 위 형식으로 바꿔서 응답합니다.
-- 새 에러는 `ErrorCode` enum에 `{도메인}{HTTP상태}` 형식의 코드로 추가합니다. (예: `POST404`,`POST404_2`)
-
-<br>
-
 ## 🤝 협업 규칙
 
-### Branch 전략
-
-```
-main      ← 배포 브랜치 (직접 push 금지)
- └ develop    ← 개발 통합 브랜치
-    └ feat/#이슈번호-기능명    ← 기능 개발 브랜치
-```
-
-- 작업 전에 **이슈를 먼저 만들고**, 이슈 번호로 브랜치를 만들어요.
-- 브랜치 이름 예시: `feat/#3-post-create`, `fix/#12-like-count`
-- 작업이 끝나면 `develop`으로 PR을 올리고, 머지한 브랜치는 삭제해요.
-
-### Commit Convention
-
-```
-타입: 작업 내용 요약
-```
-
-| 타입 | 설명 |
-| --- | --- |
-| `feat` | 새로운 기능 추가 |
-| `fix` | 버그 수정 |
-| `refactor` | 기능 변화 없는 코드 개선 |
-| `chore` | 빌드, 설정, 패키지 등 기타 작업 |
-| `docs` | 문서 수정 (README 등) |
-| `test` | 테스트 코드 추가/수정 |
-| `style` | 포맷팅, 세미콜론 등 로직과 무관한 변경 |
-
-예시: `feat: 게시글 좋아요순 정렬 구현`
-
-### PR 규칙
-
-- PR 제목은 커밋 컨벤션과 같은 형식으로 써요.
-- 본문에는 **작업 내용, 관련 이슈(`close #번호`), 테스트 방법**을 적어요.
-- **팀원 1명 이상 Approve** 후 머지해요.
-- 머지 전에 로컬에서 `./gradlew build`가 통과하는지 확인해요.
-
-### Code Convention
-
-- 클래스는 `PascalCase`, 메서드와 변수는 `camelCase`, 상수는 `UPPER_SNAKE_CASE`로 써요.
-- DTO 이름은 `{기능}{Request|Response}`로 써요. (예: `PostCreateRequest`)
-- 엔티티는 `BaseEntity`를 상속하고, `@Setter`는 쓰지 않아요.
-- 컨트롤러는 항상 `ApiResponse`로 감싸서 응답해요.
-- DB 스키마를 바꿀 때는 이미 적용된 마이그레이션 파일을 고치지 않고, 새 버전 파일(`V2__설명.sql`)을 추가해요.
+기여 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
 
 <br>
 
@@ -167,8 +105,10 @@ cd Facenack-BE
 
 > DB 접속 정보 등 환경 변수는 팀 채널에서 공유해요. 비밀 값은 절대 커밋하지 않아요.
 
-서버의 local/prod 실행 설정은 팀 공통 PR #6 통합 후 사용해요. 이 PR에는 개인 MySQL local 설정을 포함하지 않아요.
-아래 기본 빌드는 공통 실행 설정의 병합 여부와 관계없이 테스트 전용 H2 프로필로 검증해요.
+공통 환경 설정 PR #6과 커뮤니티 Entity PR #8은 develop에 병합되었으며, 현재 병합 작업에 포함되어 있어요.
+기본 `local` 프로필은 H2 인메모리 DB, Hibernate `create-drop`, Flyway 비활성화를 사용해요.
+운영에서는 `SPRING_PROFILES_ACTIVE=prod`와 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 설정해 MySQL, Hibernate `validate`, Flyway를 사용해요.
+서버 실행 시 아래 JWT 환경 변수도 설정해야 하며, 기본 빌드는 별도의 테스트 전용 H2 프로필로 검증해요.
 
 ### 테스트
 
@@ -196,7 +136,7 @@ cd Facenack-BE
 ```
 
 MySQL 테스트는 별도 source set과 `mysql-test` 프로필을 사용하며 접속 URL과 Flyway 대상 스키마를 `facenack_test`로 고정해요.
-원본 V1과 닉네임 UNIQUE 추가 V2를 Flyway로 적용하고 Hibernate의 `validate`로 매핑을 검증해요. SQL을 H2용으로 수정하지 않아요.
+원본 V1, 닉네임 UNIQUE 추가 V2, 커뮤니티 스키마 변경 V3를 Flyway로 적용하고 Hibernate의 `validate`로 매핑을 검증해요. SQL을 H2용으로 수정하지 않아요.
 테스트 데이터는 테스트별 트랜잭션 종료 시 롤백하며, DB 초기화나 기존 데이터 삭제를 하지 않아요.
 기본 빌드는 MySQL 테스트를 실행하지 않으므로 전체 검증에는 두 명령을 모두 실행해야 해요. CI 설정은 이 PR에서 변경하지 않아요.
 
@@ -264,7 +204,7 @@ export CORS_ALLOWED_ORIGINS='http://localhost:3000,http://localhost:5173'
 ```
 
 운영 키는 비밀 관리 환경에서 주입하고 모든 서버 인스턴스가 같은 키를 사용해야 해요. 키를 바꾸면 기존 토큰을 검증할 수 없어요.
-이 명령은 JWT/CORS만 설정하며 DB 실행 환경은 팀 공통 PR #6 설정을 따라요. 공통 YAML 및 local/prod 프로필은 이번 작업에서 변경하지 않아요.
+이 명령은 JWT/CORS만 설정하며 DB 실행 환경은 위의 공통 local/prod 설정을 따라요.
 테스트 프로필에만 테스트 전용 키가 있으며 기본 `./gradlew clean build`는 실제 JWT 비밀키나 MySQL 환경 변수를 요구하지 않아요.
 
 #### 팀원용 로그인 회원 식별
