@@ -12,3 +12,6 @@ spring:
     hibernate:
       ddl-auto: create-drop
     open-in-view: false
+
+gemini:
+  api-key: test-key   # 테스트에서는 실제 Gemini를 호출하지 않음
