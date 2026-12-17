@@ -7,8 +7,8 @@ import java.util.List;
 /**
  * 댓글 목록 응답 (와이어프레임 09).
  *
- * <p>페이지네이션이 없다. 09 에 「더 보기」가 없어서 한 번에 전부 내려주고, {@code totalCount} 는
- * 「댓글 N」 표시에 쓴다. 댓글이 많이 쌓이면 다시 봐야 한다.
+ * <p>페이지네이션이 없다. 한 번에 전부 내려주고, {@code totalCount} 는 「댓글 N」 표시에 쓴다.
+ * 댓글이 많이 쌓이면 다시 봐야 한다.
  */
 public record CommentListResponse(
         List<CommentResponse> comments,
