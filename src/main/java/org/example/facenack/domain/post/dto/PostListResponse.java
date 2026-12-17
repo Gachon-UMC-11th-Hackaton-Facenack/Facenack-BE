@@ -3,26 +3,37 @@ package org.example.facenack.domain.post.dto;
 import org.example.facenack.domain.post.repository.projection.PostSummaryProjection;
 
 import java.util.List;
+import java.util.Set;
 
 /**
- * 커뮤니티 목록 응답 (와이어프레임 08).
+ * 커뮤니티 목록 응답 (명세 4-2).
  *
- * <p>{@code hasNext} 는 「더 보기」 버튼을 계속 보여줘도 되는지 판단하는 값이다.
- * 프론트가 {@code totalCount} 로 직접 계산하지 않아도 되도록 서버가 내려준다.
+ * <p>공통 페이지네이션 형식({@code content}, {@code offset}, {@code limit},
+ * {@code totalElements}, {@code hasNext})을 따른다.
+ *
+ * <p>{@code hasNext} 는 ⑤ "더 없으면 버튼 숨김"에 쓴다. 프론트가 직접 계산하지 않아도 되도록
+ * 서버가 내려준다.
  */
 public record PostListResponse(
-        List<PostSummaryResponse> posts,
-        long totalCount,
+        List<PostSummaryResponse> content,
+        int offset,
+        int limit,
+        long totalElements,
         boolean hasNext
 ) {
 
     /**
-     * @param offset 이번 조회에 쓴 offset. 지금까지 받아 간 개수를 세는 데 쓴다.
+     * @param likedPostIds 요청한 회원이 좋아요를 누른 게시물 식별자. 비로그인이면 빈 집합
      */
-    public static PostListResponse of(List<PostSummaryProjection> rows, long totalCount, int offset) {
-        List<PostSummaryResponse> posts = rows.stream()
-                .map(PostSummaryResponse::from)
+    public static PostListResponse of(List<PostSummaryProjection> rows,
+                                      Set<Long> likedPostIds,
+                                      long totalElements,
+                                      int offset,
+                                      int limit) {
+        List<PostSummaryResponse> content = rows.stream()
+                .map(row -> PostSummaryResponse.of(row, likedPostIds.contains(row.getPostId())))
                 .toList();
-        return new PostListResponse(posts, totalCount, offset + posts.size() < totalCount);
+        return new PostListResponse(content, offset, limit, totalElements,
+                offset + content.size() < totalElements);
     }
 }

@@ -1,8 +1,8 @@
 package org.example.facenack.domain.post.dto;
 
-import tools.jackson.databind.ObjectMapper;
 import org.example.facenack.domain.post.repository.projection.PostDetailProjection;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 
@@ -14,43 +14,34 @@ class PostDetailResponseTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /**
-     * Jackson 은 boolean 게터의 is 접두사를 떼는 경우가 있어 {@code isMine} 이 {@code mine} 으로 나갈 수 있다.
-     * 프론트가 읽는 키라 조용히 바뀌면 바로 깨진다.
-     */
+    /** 명세 4-3 의 응답 모양. 키가 하나라도 다르면 프론트에서 undefined 가 되고 에러도 나지 않는다. */
     @Test
-    void keepsIsPrefixOnBooleanJsonKeys() {
-        PostDetailResponse response = new PostDetailResponse(
-                1L, 2L, "초코버섯상", "리오", "https://example.com/a.png", "뽑힌 이유",
-                3, 4, true, true, CREATED_AT);
+    void serializesWriterAndSnackAsNestedObjects() {
+        String json = objectMapper.writeValueAsString(PostDetailResponse.of(projection(7L), false));
 
-        String json = objectMapper.writeValueAsString(response);
-
-        assertThat(json).contains("\"isLiked\":true", "\"isMine\":true");
-        assertThat(json).doesNotContain("\"liked\"", "\"mine\"");
+        assertThat(json)
+                .contains("\"writer\":{\"memberId\":7,\"nickname\":\"과자왕\"}")
+                .contains("\"snack\":{\"snackId\":2,\"name\":\"새우깡\"}")
+                .contains("\"liked\":false");
+        assertThat(json).doesNotContain("\"isLiked\"", "\"isMine\"", "\"nickname\":\"과자왕\",\"snackId\"");
     }
 
+    /** 내 글인지는 서버가 판단하지 않고, 프론트가 writer.memberId 로 비교한다. */
     @Test
-    void marksPostAsMineWhenViewerIsTheAuthor() {
-        PostDetailResponse response = PostDetailResponse.of(projectionOfMember(7L), 7L, false);
+    void exposesWriterMemberIdInsteadOfIsMine() {
+        PostDetailResponse response = PostDetailResponse.of(projection(7L), true);
 
-        assertThat(response.isMine()).isTrue();
-        assertThat(response.isLiked()).isFalse();
+        assertThat(response.writer().memberId()).isEqualTo(7L);
+        assertThat(response.liked()).isTrue();
     }
 
-    @Test
-    void isNotMineForAnotherMemberOrAnonymousViewer() {
-        assertThat(PostDetailResponse.of(projectionOfMember(7L), 8L, false).isMine()).isFalse();
-        assertThat(PostDetailResponse.of(projectionOfMember(7L), null, false).isMine()).isFalse();
-    }
-
-    private PostDetailProjection projectionOfMember(Long memberId) {
+    private PostDetailProjection projection(Long memberId) {
         return new PostDetailProjection() {
             public Long getPostId() { return 1L; }
             public Long getMemberId() { return memberId; }
             public Long getSnackId() { return 2L; }
-            public String getSnackName() { return "초코버섯상"; }
-            public String getNickname() { return "리오"; }
+            public String getSnackName() { return "새우깡"; }
+            public String getNickname() { return "과자왕"; }
             public String getResultImageUrl() { return "https://example.com/a.png"; }
             public String getContent() { return "뽑힌 이유"; }
             public int getLikeCount() { return 3; }
