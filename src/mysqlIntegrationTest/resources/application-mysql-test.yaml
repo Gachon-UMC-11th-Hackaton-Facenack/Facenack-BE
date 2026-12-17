@@ -1,3 +1,5 @@
+JWT_SECRET: ZmFjZW5hY2stbXlzcWwtdGVzdC1vbmx5LWp3dC1rZXktbm90LWZvci1wcm9kdWN0aW9u
+
 spring:
   datasource:
     username: ${DB_USERNAME}
