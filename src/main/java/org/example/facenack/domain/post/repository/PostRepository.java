@@ -81,8 +81,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     /**
      * 게시물 상세 (와이어프레임 09).
      *
-     * <p>숨김(BLINDED) 글은 조회되지 않아 404 가 된다. 신고로 가려진 글을 상세에서 어떻게 보여줄지는
-     * 아직 정해지지 않았고, 목록에서 빠지는 것과 같은 기준을 적용해 둔 상태다.
+     * <p>숨김(BLINDED) 글은 조회되지 않는다. 빈 결과를 404 로 바꾸는 것은 서비스의 몫이다.
+     * 신고로 가려진 글을 상세에서 어떻게 보여줄지는 아직 정해지지 않았고, 목록에서 빠지는 것과 같은
+     * 기준을 적용해 둔 상태다.
      */
     @Query(value = """
             SELECT p.post_id          AS postId,
