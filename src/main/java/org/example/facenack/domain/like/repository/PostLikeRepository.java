@@ -9,20 +9,21 @@ import org.springframework.data.repository.query.Param;
 public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 
     /**
-     * 좋아요를 멱등하게 등록한다.
+     * 좋아요를 등록한다. 이미 누른 상태라면 아무 일도 일어나지 않고, 에러도 내지 않는다.
      *
-     * <p>반환값이 호출부의 분기 기준이다.
+     * <p>둘 중 어느 쪽이었는지는 반환값으로 알 수 있다.
      * <ul>
-     *   <li>1 : 새로 등록됨 → {@code post.like_count} 를 +1 해야 한다.</li>
-     *   <li>0 : 이미 눌러둔 상태 → 아무것도 하지 않는다. (중복 요청을 에러로 보지 않는다)</li>
+     *   <li>1 : 이번에 새로 눌렀다 → {@code post.like_count} 를 +1 한다.</li>
+     *   <li>0 : 이미 눌러둔 상태였다 → 아무것도 하지 않는다.</li>
      * </ul>
      *
-     * <p>중복은 {@code uk_post_like_post_member} UNIQUE 제약이 막는다. 조회 후 INSERT 하는 방식은
-     * 두 요청이 동시에 들어오면 둘 다 "없음"을 보고 INSERT 를 시도하므로 안전하지 않다.
+     * <p>"먼저 조회해서 없으면 INSERT" 하는 방식은 쓰지 않았다. 하트를 빠르게 두 번 누르면 두 요청이
+     * 모두 "아직 없음"을 보고 INSERT 를 시도해 한쪽이 에러로 떨어진다.
+     * UNIQUE 제약({@code uk_post_like_post_member})에 맡기면 DB 가 한 번만 통과시킨다.
      *
-     * <p>{@code INSERT IGNORE} 를 쓰지 않은 이유: 그쪽은 중복뿐 아니라 FK 위반까지 경고로 낮춰
-     * 존재하지 않는 게시물에 좋아요를 눌러도 0 을 돌려준다. 그러면 "이미 눌렀음"과 구분할 수 없다.
-     * {@code ON DUPLICATE KEY UPDATE} 는 중복만 흡수하고 FK 위반은 그대로 예외로 던진다.
+     * <p>{@code INSERT IGNORE} 를 쓰지 않은 이유: 그쪽은 중복뿐 아니라 존재하지 않는 게시물에 눌렀을
+     * 때도 에러 대신 0 을 돌려준다. 그러면 "이미 눌렀음"과 구분할 수 없다.
+     * {@code ON DUPLICATE KEY UPDATE} 는 중복만 넘기고 나머지는 예외로 던진다.
      * (로컬 MySQL 8.0 에서 확인: 중복 0, 신규 1, 없는 게시물 ERROR 1452)
      */
     @Modifying
