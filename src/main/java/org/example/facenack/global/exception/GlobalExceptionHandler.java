@@ -80,7 +80,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotReadable(
             HttpMessageNotReadableException e, HttpServletRequest request) {
-        log.warn("[NotReadable] {} {} - {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+        log.warn("[NotReadable] {} {}", request.getMethod(), request.getRequestURI());
         return ApiResponse.failure(ErrorCode.INVALID_JSON);
     }
 
