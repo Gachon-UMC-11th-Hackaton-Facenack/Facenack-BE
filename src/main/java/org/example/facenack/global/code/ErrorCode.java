@@ -29,6 +29,11 @@ public enum ErrorCode implements BaseCode {
     // 과자
     SNACK_NOT_FOUND(HttpStatus.NOT_FOUND, "SNACK404", "존재하지 않는 과자입니다."),
 
+    // 생성 결과
+    GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "GEN404", "존재하지 않는 생성 결과입니다."),
+    GENERATION_FORBIDDEN(HttpStatus.FORBIDDEN, "GEN403", "생성 결과에 대한 권한이 없습니다."),
+    ALREADY_POSTED(HttpStatus.CONFLICT, "GEN409", "이미 커뮤니티에 올린 생성 결과입니다."),
+
     // 게시글
     POST_NOT_FOUND(HttpStatus.NOT_FOUND, "POST404", "존재하지 않는 게시글입니다."),
     POST_FORBIDDEN(HttpStatus.FORBIDDEN, "POST403", "게시글에 대한 권한이 없습니다."),
