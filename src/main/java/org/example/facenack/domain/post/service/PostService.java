@@ -22,7 +22,7 @@ import java.util.Set;
 /**
  * 커뮤니티 게시물 조회·삭제.
  *
- * <p>목록·상세는 비로그인도 볼 수 있다(기능명세 10-1). 로그인하지 않은 요청은 {@code viewerId} 가
+ * <p>목록·상세는 비로그인도 볼 수 있다(와이어프레임 08). 로그인하지 않은 요청은 {@code viewerId} 가
  * null 로 들어오고, 그때 {@code liked} 는 전부 false 다.
  */
 @Service
@@ -55,8 +55,8 @@ public class PostService {
     /**
      * 게시물 상세 (명세 4-3, 와이어프레임 09).
      *
-     * <p>없는 글과 숨겨진 글을 다른 코드로 구분한다. 09-1 이 "신고가 많이 들어와 숨겨진 게시물이에요"
-     * 라는 전용 화면이라, 프론트가 둘을 가려야 한다.
+     * <p>없는 글과 숨겨진 글을 다른 코드로 구분한다. 숨겨진 글에는 "신고가 많이 들어와 숨겨진
+     * 게시물이에요" 라는 전용 화면이 따로 있어서, 프론트가 둘을 가릴 수 있어야 한다.
      */
     public PostDetailResponse getPost(Long postId, Long viewerId) {
         PostDetailProjection projection = postRepository.findPublicDetailById(postId)
