@@ -69,7 +69,7 @@ public class PostService {
     }
 
     /**
-     * 게시물 삭제 (와이어프레임 09 의 삭제 버튼, 10 의 카드별 삭제).
+     * 게시물 삭제 (F-10-02 게시물 삭제, F-09-07 내 글·댓글 삭제).
      *
      * <p>hard delete 다. 댓글·좋아요는 FK 의 {@code ON DELETE CASCADE} 로 함께 지워지므로
      * 여기서 따로 지우지 않는다.

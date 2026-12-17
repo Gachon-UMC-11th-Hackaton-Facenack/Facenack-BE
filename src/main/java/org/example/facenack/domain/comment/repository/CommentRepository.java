@@ -13,7 +13,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     /**
      * 게시물의 댓글 목록. 오래된 순으로 내려준다.
      *
-     * <p>새 댓글이 목록 맨 아래에 붙는 화면이라 오름차순이다 (기능명세 10-3).
+     * <p>새 댓글이 목록 맨 아래에 붙는 화면이라 오름차순이다 (F-09-03 댓글).
      * {@code created_at} 대신 {@code comment_id} 로 정렬하는 이유는 AUTO_INCREMENT 라 작성 순서와
      * 일치하면서, 같은 초에 달린 댓글끼리도 순서가 흔들리지 않기 때문이다.
      *
