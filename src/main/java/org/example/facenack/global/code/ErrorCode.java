@@ -44,7 +44,9 @@ public enum ErrorCode implements BaseCode {
 
     // 좋아요
     ALREADY_LIKED(HttpStatus.CONFLICT, "LIKE409", "이미 좋아요를 누른 게시글입니다."),
-    LIKE_NOT_FOUND(HttpStatus.NOT_FOUND, "LIKE404", "좋아요를 누르지 않은 게시글입니다.");
+    LIKE_NOT_FOUND(HttpStatus.NOT_FOUND, "LIKE404", "좋아요를 누르지 않은 게시글입니다."),
+
+    DUPLICATE_REPORT(HttpStatus.CONFLICT, "REPORT409", "이미 신고한 대상입니다.");
 
     private final HttpStatus status;
     private final String code;
