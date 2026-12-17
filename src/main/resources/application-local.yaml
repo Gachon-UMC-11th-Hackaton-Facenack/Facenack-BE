@@ -27,8 +27,3 @@ spring:
   h2:
     console:
       enabled: true
-
-# 로컬 로그를 파일로도 남김 (logs/ 는 git 제외)
-logging:
-  file:
-    name: logs/facenack-local.log
