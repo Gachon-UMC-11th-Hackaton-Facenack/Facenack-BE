@@ -4,7 +4,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.comment.entity.Comment;
+import org.example.facenack.domain.comment.entity.CommentStatus;
 import org.example.facenack.domain.post.entity.Post;
+import org.example.facenack.domain.post.repository.PostRepository;
 import org.example.facenack.domain.report.dto.ReportResponse;
 import org.example.facenack.domain.report.entity.CommentReport;
 import org.example.facenack.domain.report.entity.PostReport;
@@ -31,6 +33,7 @@ public class ReportService {
     private final EntityManager entityManager;
     private final PostReportRepository postReportRepository;
     private final CommentReportRepository commentReportRepository;
+    private final PostRepository postRepository;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReportResponse reportPost(Long postId, Long memberId, ReportReason reason) {
@@ -82,8 +85,10 @@ public class ReportService {
             }
             throw exception;
         }
-        if (commentReportRepository.countByCommentId(commentId) >= BLIND_THRESHOLD) {
+        if (commentReportRepository.countByCommentId(commentId) >= BLIND_THRESHOLD
+                && comment.getStatus() == CommentStatus.PUBLIC) {
             comment.blind();
+            postRepository.decreaseCommentCount(comment.getPostId());
         }
         return new ReportResponse(report.getId());
     }

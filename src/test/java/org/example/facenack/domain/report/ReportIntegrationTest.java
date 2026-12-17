@@ -153,15 +153,17 @@ class ReportIntegrationTest {
         submitReport(target, target.reporterId());
         assertThat(reportCount(target)).isEqualTo(9);
         assertTargetStatus(target, false);
+        assertThat(entityManager.find(Post.class, 100L).getCommentCount()).isEqualTo(7);
 
         submitReport(target, saveMember("tenth01", "열번째"));
         assertThat(reportCount(target)).isEqualTo(10);
         assertTargetStatus(target, true);
+        assertThat(entityManager.find(Post.class, 100L).getCommentCount()).isEqualTo(target.isComment() ? 6 : 7);
 
         submitReport(target, saveMember("eleventh01", "열한번째"));
         assertThat(reportCount(target)).isEqualTo(11);
         assertTargetStatus(target, true);
-        assertThat(entityManager.find(Post.class, 100L).getCommentCount()).isEqualTo(7);
+        assertThat(entityManager.find(Post.class, 100L).getCommentCount()).isEqualTo(target.isComment() ? 6 : 7);
     }
 
     @ParameterizedTest

@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.example.facenack.domain.comment.entity.Comment;
 import org.example.facenack.domain.post.entity.Post;
+import org.example.facenack.domain.post.repository.PostRepository;
 import org.example.facenack.domain.report.entity.CommentReport;
 import org.example.facenack.domain.report.entity.PostReport;
 import org.example.facenack.domain.report.entity.ReportReason;
@@ -43,11 +44,14 @@ class ReportServiceTest {
     @Mock
     private CommentReportRepository commentReportRepository;
 
+    @Mock
+    private PostRepository postRepository;
+
     private ReportService reportService;
 
     @BeforeEach
     void setUp() {
-        reportService = new ReportService(entityManager, postReportRepository, commentReportRepository);
+        reportService = new ReportService(entityManager, postReportRepository, commentReportRepository, postRepository);
     }
 
     @ParameterizedTest
