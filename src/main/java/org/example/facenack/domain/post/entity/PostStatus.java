@@ -11,6 +11,6 @@ public enum PostStatus {
     /** 정상 노출 */
     PUBLIC,
 
-    /** 신고 누적으로 숨김 (기능명세 11-5) */
+    /** 신고 누적으로 숨김 (F-09-06 자동 숨김) */
     BLINDED
 }

@@ -84,6 +84,24 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     long countByStatus(PostStatus status);
 
     /**
+     * 게시물의 노출 상태만 읽는다.
+     *
+     * <p>좋아요·댓글은 게시물이 있는지, 숨겨지지 않았는지만 확인하면 되므로 본문·이미지까지 들고 올
+     * 필요가 없다. 상세 조회가 빈 결과일 때 사유(없는 글 / 숨겨진 글)를 가르는 데에도 쓴다.
+     */
+    @Query("SELECT p.status FROM Post p WHERE p.id = :postId")
+    Optional<PostStatus> findStatusById(@Param("postId") Long postId);
+
+    /**
+     * 좋아요 수를 다시 읽는다.
+     *
+     * <p>좋아요 응답에 담을 값이다. 요청을 받기 전에 읽어 둔 값에 ±1 해서 내려주면, 그사이 다른
+     * 사람이 누른 만큼 어긋난다. 증감이 끝난 뒤 DB 값을 그대로 가져온다.
+     */
+    @Query("SELECT p.likeCount FROM Post p WHERE p.id = :postId")
+    Optional<Integer> findLikeCountById(@Param("postId") Long postId);
+
+    /**
      * 게시물 상세 (와이어프레임 09).
      *
      * <p>숨김(BLINDED) 글은 조회되지 않는다. 빈 결과를 404 로 바꾸는 것은 서비스의 몫이다.
