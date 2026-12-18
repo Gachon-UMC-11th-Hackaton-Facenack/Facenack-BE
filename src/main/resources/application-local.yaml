@@ -13,11 +13,13 @@ spring:
       hibernate:
         format_sql: true
 
-  # 로컬 과자 초기 데이터
+  # 로컬 초기 데이터: 과자 36종 + 테스트 회원(test1, test2 / test1234)
   sql:
     init:
       mode: always
-      data-locations: classpath:db/local/snack-data.sql
+      data-locations:
+        - classpath:db/local/snack-data.sql
+        - classpath:db/local/member-data.sql
       encoding: UTF-8
 
   # flyway : 로컬에서는 사용 x
