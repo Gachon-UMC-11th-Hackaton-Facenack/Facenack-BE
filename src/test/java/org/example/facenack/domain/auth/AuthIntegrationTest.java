@@ -5,7 +5,9 @@ import org.example.facenack.domain.auth.dto.MemberLoginRequest;
 import org.example.facenack.domain.auth.dto.MemberLoginResponse;
 import org.example.facenack.domain.member.entity.Member;
 import org.example.facenack.domain.member.repository.MemberRepository;
-import org.example.facenack.global.security.AuthenticatedMember;
+import org.example.facenack.domain.post.dto.PostListRequest;
+import org.example.facenack.domain.post.dto.PostListResponse;
+import org.example.facenack.domain.post.service.PostService;
 import org.example.facenack.global.security.JwtConfig;
 import org.example.facenack.global.security.JwtTokenProvider;
 import org.junit.jupiter.api.Test;
@@ -14,9 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -26,16 +26,20 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
-import java.util.Map;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,7 +50,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(AuthIntegrationTest.PublicPostProbe.class)
 @Transactional
 class AuthIntegrationTest {
 
@@ -67,6 +70,9 @@ class AuthIntegrationTest {
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
+
+    @MockitoBean
+    private PostService postService;
 
     @Test
     void loginIssuesOneHourTokenAndAllowsMeAndLogout() throws Exception {
@@ -160,15 +166,19 @@ class AuthIntegrationTest {
 
     @Test
     void publicPostReceivesOptionalAuthenticatedMember() throws Exception {
+        PostListResponse empty = new PostListResponse(List.of(), 0, 9, 0, false);
+        when(postService.getPosts(any(PostListRequest.class), isNull())).thenReturn(empty);
+        when(postService.getPosts(any(PostListRequest.class), eq(1L))).thenReturn(empty);
+
         mockMvc.perform(get("/api/posts"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.authenticated").value(false));
+                .andExpect(jsonPath("$.isSuccess").value(true));
+        verify(postService).getPosts(any(PostListRequest.class), isNull());
 
         String token = jwtTokenProvider.createAccessToken(1L);
         mockMvc.perform(get("/api/posts").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.authenticated").value(true))
-                .andExpect(jsonPath("$.memberId").value(1));
+                .andExpect(status().isOk());
+        verify(postService).getPosts(any(PostListRequest.class), eq(1L));
     }
 
     @Test
@@ -194,15 +204,5 @@ class AuthIntegrationTest {
 
     private Member saveMember() {
         return memberRepository.saveAndFlush(new Member("facenack01", passwordEncoder.encode("password1234"), "과자왕"));
-    }
-
-    @RestController
-    static class PublicPostProbe {
-
-        @GetMapping("/api/posts")
-        Map<String, Object> getPosts(@AuthenticationPrincipal AuthenticatedMember member) {
-            return member == null ? Map.of("authenticated", false)
-                    : Map.of("authenticated", true, "memberId", member.memberId());
-        }
     }
 }
