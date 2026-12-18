@@ -39,3 +39,6 @@ out/
 ### 로컬 MySQL 검증용 개인 설정 ###
 application-localdb.yaml
 application-localdb.yml
+
+### 환경변수 ###
+.env

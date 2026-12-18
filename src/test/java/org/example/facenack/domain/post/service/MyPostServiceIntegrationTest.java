@@ -30,15 +30,19 @@ class MyPostServiceIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
-    void createTestSnackTable() {
-        jdbcTemplate.execute("""
-                CREATE TABLE IF NOT EXISTS snack (
-                    snack_id BIGINT PRIMARY KEY,
-                    name VARCHAR(50) NOT NULL
-                )
-                """);
-        jdbcTemplate.update("INSERT INTO snack (snack_id, name) VALUES (?, ?)", 1L, "초코버섯상");
-        jdbcTemplate.update("INSERT INTO snack (snack_id, name) VALUES (?, ?)", 2L, "감자칩상");
+    void insertTestSnacks() {
+        // snack 테이블은 Snack 엔티티 기준으로 생성되므로 NOT NULL 컬럼을 모두 채운다.
+        insertSnack(1L, "초코버섯상");
+        insertSnack(2L, "감자칩상");
+    }
+
+    private void insertSnack(Long snackId, String name) {
+        jdbcTemplate.update("""
+                INSERT INTO snack (snack_id, name, match_rule, snack_prompt, snack_image_url,
+                                   mild_message, spicy_message, grade, created_at, updated_at)
+                VALUES (?, ?, 'rule', 'prompt', '/snacks/test.jpg', 'mild', 'spicy', 'NORMAL',
+                        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """, snackId, name);
     }
 
     @Test
