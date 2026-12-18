@@ -33,6 +33,8 @@ public enum ErrorCode implements BaseCode {
     GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "GEN404", "존재하지 않는 생성 결과입니다."),
     GENERATION_FORBIDDEN(HttpStatus.FORBIDDEN, "GEN403", "본인의 생성 결과가 아닙니다."),
     ALREADY_POSTED(HttpStatus.CONFLICT, "GEN409", "이미 게시글로 작성된 생성 결과입니다."),
+    FACE_NOT_DETECTED(HttpStatus.BAD_REQUEST, "GEN400", "얼굴을 인식할 수 없습니다."),
+    IMAGE_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "GEN500", "이미지 생성에 실패했습니다."),
 
     // 게시글
     POST_NOT_FOUND(HttpStatus.NOT_FOUND, "POST404", "존재하지 않는 게시글입니다."),
