@@ -56,7 +56,7 @@ public class GeminiClient {
     private final String apiKey;
     private final String matchModel;
     private final String imageModel;
-    /** 그림체 참고용 앱 마스코트 이미지 경로. 로컬은 resources/static/ai/style-reference.png, 운영은 S3 ai/style-reference.png */
+    /** 스타일 참고용 완성 예시 이미지 경로 (실사 과자 + 얼굴). 로컬은 resources/static/ai/style-reference.png, 운영은 S3 ai/style-reference.png */
     static final String STYLE_REFERENCE_PATH = "/ai/style-reference.png";
     private final ImageStorage imageStorage;
     private volatile byte[] styleReference;
@@ -116,7 +116,7 @@ public class GeminiClient {
     }
 
     /**
-     * 2단계: 사진 + 과자 사진(없으면 null) + 과자 프롬프트로, 앱 마스코트 그림체의 "사람을 닮은 과자 캐릭터"를 새로 그린다.
+     * 2단계: 사진 + 과자 사진(없으면 null) + 과자 프롬프트로, 사람 얼굴이 과자에 녹아든 실사 제품 사진 같은 이미지를 만든다.
      * seed가 같으면 비슷한 그림이 나온다.
      */
     public byte[] generate(byte[] photo, byte[] snackImage, String snackPrompt, int seed) throws IOException, InterruptedException {
@@ -127,28 +127,31 @@ public class GeminiClient {
             images.append(", ").append(ordinal(input.size())).append(" 이미지는 과자 사진");
             input.add(image(snackImage));
         }
-        String styleRule;
         byte[] styleReference = styleReference();
+        String exampleRule = "";
         if (styleReference != null) {
-            images.append(", ").append(ordinal(input.size())).append(" 이미지는 우리 앱의 마스코트 캐릭터");
+            String nth = ordinal(input.size());
+            images.append(", ").append(nth).append(" 이미지는 완성 예시(스타일 참고용)");
             input.add(image(styleReference));
-            styleRule = "마스코트 캐릭터와 같은 그림체(굵고 부드러운 갈색 외곽선, 평면 파스텔 채색, 그라데이션과 광택은 최소화)로";
-        } else {
-            styleRule = "귀여운 평면 스티커 그림체(굵고 부드러운 갈색 외곽선, 평면 파스텔 채색)로";
+            exampleRule = "\n- " + nth + " 완성 예시에서는 사진 같은 질감, 조명, 얼굴이 과자에 녹아든 방식, 배경만 참고해."
+                    + " 예시 속 과자 모양과 예시 속 사람 얼굴은 절대 따라 하지 마. 과자 모양은 과자 사진을, 얼굴은 첫 번째 사람 사진만 따라야 해.";
         }
 
         String prompt = images + "야.\n"
-                + styleRule + " 이 사람을 닮은 과자 캐릭터를 새로 그려줘. 사진을 오려 붙이지 말고 처음부터 새로 그린 일러스트여야 해."
-                + "\n- 몸은 과자 모양, 색, 무늬를 따라가고 크림색의 짧고 동글동글한 팔다리가 달려 있어."
-                + "\n- 얼굴은 과자 몸 가운데의 둥근 크림색 얼굴 영역에 사람 얼굴형 윤곽을 살려 그리고, 머리카락은 과자 위로 자연스럽게 얹어줘."
-                + "\n- 가장 중요한 것: 친구가 보자마자 \"이거 걔다!\" 하고 알아볼 수 있어야 해. 그림체는 단순하게 유지하되 사진 속 개인 특징을 정확히 옮겨줘."
+                + "실제 과자를 찍은 고해상도 제품 사진처럼, 이 사람의 얼굴이 과자 표면에 자연스럽게 녹아든 사실적인 이미지를 만들어줘."
+                + exampleRule
+                + "\n- 과자는 과자 사진의 모양, 색, 무늬, 질감(표면 결, 구멍, 부스러기, 광택)을 그대로 살린 진짜 과자처럼 보여야 해. 팔다리는 없이 과자 모양 그대로."
+                + "\n- 얼굴은 과자에서 얼굴이 들어가기 자연스러운 면에 사진처럼 사실적으로 넣고, 피부는 과자 표면의 색과 질감으로 이어지게 해서 오려 붙인 티가 나지 않게 해줘."
+                + " 머리카락은 과자의 위쪽 부분(초콜릿, 시즈닝, 껍질 등)으로 표현하거나 과자 위에 자연스럽게 얹어줘."
+                + "\n- 가장 중요한 것: 친구가 보자마자 \"이거 걔다!\" 하고 알아볼 수 있어야 해. 사진 속 개인 특징을 정확히 옮겨줘."
                 + "\n  · 머리: 길이, 가르마 방향, 앞머리 모양과 길이, 머리 색, 볼륨, 컬"
-                + "\n  · 눈: 사진 속 눈 모양 그대로(쌍꺼풀 여부, 눈꼬리 방향, 눈 크기와 간격)를 단순한 선과 면으로"
-                + "\n  · 눈썹: 굵기, 길이, 각도 / 코: 작은 선으로 크기만 / 입: 입술 두께와 입꼬리"
-                + "\n  · 얼굴형: 턱선, 광대, 볼살 정도 / 피부색"
+                + "\n  · 눈: 사진 속 눈 모양 그대로(쌍꺼풀 여부, 눈꼬리 방향, 눈 크기와 간격)"
+                + "\n  · 눈썹: 굵기, 길이, 각도 / 코: 모양과 크기 / 입: 입술 두께와 입꼬리"
+                + "\n  · 얼굴형: 턱선, 광대, 볼살 정도 / 피부 톤"
                 + "\n  · 안경, 점, 귀걸이 같은 눈에 띄는 특징이 있으면 반드시 넣어줘"
-                + "\n- 표정과 포즈는 아래 과자별 요구사항을 따르되, 그 사람의 특징은 유지해줘."
-                + "\n- 배경은 단색 연한 크림색. 과자별 요구사항에 글자가 없으면 글자와 로고는 넣지 마. 정사각형 이미지 한 장."
+                + "\n- 아래 과자별 요구사항에서는 표정과 분위기만 반영하고, 팔다리나 포즈 이야기는 무시해. 그 사람의 특징은 유지해줘."
+                + "\n- 부드러운 스튜디오 조명, 과자 아래 옅은 그림자. 배경은 단색 연한 크림색."
+                + " 과자별 요구사항에 글자가 없으면 글자와 로고는 넣지 마. 정사각형 이미지 한 장."
                 + "\n\n과자별 요구사항: " + snackPrompt;
         input.add(0, text(prompt));
 
@@ -169,7 +172,7 @@ public class GeminiClient {
         };
     }
 
-    /** 마스코트 이미지. 처음 쓸 때 저장소에서 읽어 둔다. 못 읽으면 null(글로만 그림체 설명)이고 다음 호출에서 다시 시도한다. */
+    /** 스타일 참고 이미지. 처음 쓸 때 저장소에서 읽어 둔다. 못 읽으면 null(글 지시만으로 생성)이고 다음 호출에서 다시 시도한다. */
     private byte[] styleReference() {
         byte[] cached = styleReference;
         if (cached == null) {
@@ -177,7 +180,7 @@ public class GeminiClient {
                 cached = imageStorage.read(STYLE_REFERENCE_PATH);
                 styleReference = cached;
             } catch (IOException | RuntimeException e) {
-                log.warn("마스코트 이미지 읽기 실패: {}", STYLE_REFERENCE_PATH, e);
+                log.warn("스타일 참고 이미지 읽기 실패: {}", STYLE_REFERENCE_PATH, e);
             }
         }
         return cached;

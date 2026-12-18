@@ -5,7 +5,7 @@ import java.io.IOException;
 /**
  * 이미지 저장소. facenack.storage.type 으로 고른다: local(LocalImageStorage, 기본) / s3(S3ImageStorage, 운영).
  *
- * <p>초기 데이터 이미지(과자 사진, 마스코트)는 DB에 <b>경로</b>만 둔다 (예: {@code /snacks/ace.jpg}).
+ * <p>초기 데이터 이미지(과자 사진, 스타일 참고 이미지)는 DB에 <b>경로</b>만 둔다 (예: {@code /snacks/ace.jpg}).
  * 같은 경로가 로컬에서는 {@code resources/static/snacks/ace.jpg}, 운영에서는 S3 객체 {@code snacks/ace.jpg} 를 가리킨다.
  */
 public interface ImageStorage {
