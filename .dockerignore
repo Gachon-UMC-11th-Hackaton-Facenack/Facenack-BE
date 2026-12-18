@@ -1,0 +1,12 @@
+.git
+.github
+.gradle
+.idea
+.claude
+build
+logs
+*.md
+.env
+.env.*
+result.*
+docker-compose.yml
