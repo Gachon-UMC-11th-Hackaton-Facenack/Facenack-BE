@@ -3,7 +3,7 @@ package org.example.facenack.domain.comment.repository.projection;
 import java.time.LocalDateTime;
 
 /**
- * 게시물 상세의 댓글 1건 (와이어프레임 09 ④).
+ * 게시물 상세의 댓글 1건 (와이어프레임 09).
  *
  * <p>{@code memberId} 는 화면에 표시하지 않고, 요청한 사용자가 작성자인지(isMine) 판단하는 데 쓴다.
  */

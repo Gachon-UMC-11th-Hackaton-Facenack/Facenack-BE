@@ -36,6 +36,7 @@ public enum ErrorCode implements BaseCode {
 
     // 게시글
     POST_NOT_FOUND(HttpStatus.NOT_FOUND, "POST404", "존재하지 않는 게시글입니다."),
+    POST_BLINDED(HttpStatus.NOT_FOUND, "POST404_1", "신고가 많이 들어와 숨겨진 게시물이에요."),
     POST_FORBIDDEN(HttpStatus.FORBIDDEN, "POST403", "게시글에 대한 권한이 없습니다."),
 
     // 댓글
