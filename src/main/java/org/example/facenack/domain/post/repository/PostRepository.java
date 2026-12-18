@@ -171,4 +171,12 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             ORDER BY post.post_id DESC
             """, nativeQuery = true)
     List<MyPostProjection> findMyPublicPosts(@Param("memberId") Long memberId);
+
+    /**
+     * 이 생성 결과로 쓴 게시물이 이미 있는지 (GEN409).
+     *
+     * <p>숨겨진 글도 포함한다. uk_post_generation 이 상태와 무관하게 걸려 있어
+     * 숨겨졌다고 다시 쓸 수는 없다.
+     */
+    boolean existsByGenerationId(Long generationId);
 }

@@ -1,11 +1,13 @@
 package org.example.facenack.domain.post.controller;
 
+import org.example.facenack.domain.post.dto.PostCreateResponse;
 import org.example.facenack.domain.post.dto.PostDetailResponse;
 import org.example.facenack.domain.post.dto.PostListRequest;
 import org.example.facenack.domain.post.dto.PostListResponse;
 import org.example.facenack.domain.post.dto.PostSortType;
 import org.example.facenack.domain.post.dto.SnackResponse;
 import org.example.facenack.domain.post.dto.WriterResponse;
+import org.example.facenack.domain.post.service.PostCreateService;
 import org.example.facenack.domain.post.service.PostService;
 import org.example.facenack.global.code.ErrorCode;
 import org.example.facenack.global.exception.CustomException;
@@ -19,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
@@ -35,6 +38,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -51,6 +55,9 @@ class PostControllerTest {
 
     @MockitoBean
     private PostService postService;
+
+    @MockitoBean
+    private PostCreateService postCreateService;
 
     // ------------------------------------------------------------------
     // 목록
@@ -213,6 +220,110 @@ class PostControllerTest {
         mockMvc.perform(delete("/api/posts/5").header("Authorization", bearer(42L)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("POST403"));
+    }
+
+    // ------------------------------------------------------------------
+    // 작성
+    // ------------------------------------------------------------------
+
+    @Test
+    void createReturnsCreatedWithPostId() throws Exception {
+        when(postCreateService.create(10L, 42L)).thenReturn(new PostCreateResponse(5L));
+
+        mockMvc.perform(post("/api/posts").header("Authorization", bearer(42L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"generationId":10,"postingAgreed":true}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.isSuccess").value(true))
+                .andExpect(jsonPath("$.code").value("COMMON201"))
+                .andExpect(jsonPath("$.data.postId").value(5));
+    }
+
+    /** 비로그인은 서비스까지 가지 않고 보안 필터에서 막혀야 한다. */
+    @Test
+    void createRequiresLogin() throws Exception {
+        mockMvc.perform(post("/api/posts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"generationId":10,"postingAgreed":true}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMON401"));
+
+        verifyNoInteractions(postCreateService);
+    }
+
+    /** 07 게시 동의 모달에서 동의하지 않았으면 작성할 수 없다. */
+    @Test
+    void createRejectsWhenPostingNotAgreed() throws Exception {
+        mockMvc.perform(post("/api/posts").header("Authorization", bearer(42L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"generationId":10,"postingAgreed":false}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON400_1"))
+                .andExpect(jsonPath("$.data.postingAgreed").exists());
+
+        verifyNoInteractions(postCreateService);
+    }
+
+    @Test
+    void createRejectsMissingGenerationId() throws Exception {
+        mockMvc.perform(post("/api/posts").header("Authorization", bearer(42L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"postingAgreed":true}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON400_1"))
+                .andExpect(jsonPath("$.data.generationId").exists());
+
+        verifyNoInteractions(postCreateService);
+    }
+
+    @Test
+    void createReturnsNotFoundForUnknownGeneration() throws Exception {
+        when(postCreateService.create(10L, 42L))
+                .thenThrow(new CustomException(ErrorCode.GENERATION_NOT_FOUND));
+
+        mockMvc.perform(post("/api/posts").header("Authorization", bearer(42L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"generationId":10,"postingAgreed":true}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("GEN404"));
+    }
+
+    @Test
+    void createReturnsForbiddenForSomeoneElsesGeneration() throws Exception {
+        when(postCreateService.create(10L, 42L))
+                .thenThrow(new CustomException(ErrorCode.GENERATION_FORBIDDEN));
+
+        mockMvc.perform(post("/api/posts").header("Authorization", bearer(42L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"generationId":10,"postingAgreed":true}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("GEN403"));
+    }
+
+    @Test
+    void createReturnsConflictWhenGenerationAlreadyPosted() throws Exception {
+        when(postCreateService.create(10L, 42L))
+                .thenThrow(new CustomException(ErrorCode.ALREADY_POSTED));
+
+        mockMvc.perform(post("/api/posts").header("Authorization", bearer(42L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"generationId":10,"postingAgreed":true}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("GEN409"));
     }
 
     // ------------------------------------------------------------------
