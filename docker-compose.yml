@@ -1,0 +1,20 @@
+# 배포용 (EC2 t3.micro + RDS MySQL + S3)
+# - DB는 RDS를 쓰므로 MySQL 컨테이너는 없다. 접속 정보는 .env 의 DB_URL / DB_USERNAME / DB_PASSWORD.
+# - 생성 이미지는 S3(faceknack-images)에 저장 (prod 기본값). 인증은 .env 의 AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+# - EC2는 메모리 1GB·디스크가 작아서 이미지는 노트북에서 빌드해 옮긴다:
+#     노트북: docker compose build
+#             docker save facenack-app:latest | gzip | ssh -i <키> ubuntu@<EC2> "gunzip | docker load"
+#     EC2:    cd ~/facenack && docker compose up -d
+services:
+  app:
+    image: facenack-app:latest
+    build: .
+    container_name: facenack-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # 1GB 서버: 힙을 메모리의 60%로 제한하고, OOM이면 종료 → restart 정책으로 다시 뜬다
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+    ports:
+      - "${APP_PORT:-80}:8080"

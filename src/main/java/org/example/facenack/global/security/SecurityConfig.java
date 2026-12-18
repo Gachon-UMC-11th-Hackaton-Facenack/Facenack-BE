@@ -43,6 +43,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/members/check-login-id", "/api/members/check-nickname",
                                 "/api/posts", "/api/posts/{postId}", "/api/posts/{postId}/comments",
                                 "/api/snacks", "/api/snacks/{snackId}").permitAll()
+                        // 과자 사진, 생성 결과 이미지 (<img> 태그는 토큰을 못 붙임)
+                        .requestMatchers(HttpMethod.GET, "/snacks/**", "/images/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(errorHandler).accessDeniedHandler(errorHandler))

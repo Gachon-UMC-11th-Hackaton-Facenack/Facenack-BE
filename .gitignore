@@ -42,3 +42,6 @@ application-localdb.yml
 
 ### 환경변수 ###
 .env
+
+### 생성 이미지 로컬 저장 폴더 ###
+uploads/
