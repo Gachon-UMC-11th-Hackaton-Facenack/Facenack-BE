@@ -1,12 +1,15 @@
 package org.example.facenack.domain.comment.repository;
 
+import jakarta.persistence.LockModeType;
 import org.example.facenack.domain.comment.entity.Comment;
 import org.example.facenack.domain.comment.repository.projection.CommentProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
@@ -34,4 +37,20 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             ORDER BY c.comment_id ASC
             """, nativeQuery = true)
     List<CommentProjection> findPublicCommentsByPostId(@Param("postId") Long postId);
+
+    /**
+     * 삭제하려는 댓글을 행 잠금과 함께 읽는다.
+     *
+     * <p>잠그지 않으면 신고와 삭제가 겹칠 때 {@code post.comment_count} 가 두 번 깎인다.
+     * 삭제가 상태를 PUBLIC 으로 읽은 뒤, 신고 쪽이 가리면서 한 번 깎고, 삭제가 또 한 번 깎는 순서다.
+     * 읽은 값이 그사이 뒤집히는 것이 문제이므로, 읽는 시점부터 잠가 두 작업을 줄 세운다.
+     *
+     * <p>신고 쪽도 같은 행을 {@code PESSIMISTIC_WRITE} 로 잡는다(ReportService). 한쪽만 잠그면
+     * 효과가 없어서, 양쪽이 같은 잠금을 써야 한다.
+     *
+     * <p>잠금 순서는 댓글 → 게시물로 양쪽이 같다. 서로 반대로 잡으면 교착이 생긴다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Comment c WHERE c.id = :commentId")
+    Optional<Comment> findByIdForUpdate(@Param("commentId") Long commentId);
 }

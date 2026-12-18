@@ -63,10 +63,13 @@ public class CommentService {
      *
      * <p>가려진(BLINDED) 댓글을 지울 때는 댓글 수를 내리지 않는다. 가리는 시점에 이미 한 번
      * 내려갔기 때문이고, 여기서 또 내리면 숫자가 실제보다 작아진다.
+     *
+     * <p>상태를 읽을 때 행을 잠근다. 잠그지 않으면 상태를 읽은 직후 신고 쪽이 그 댓글을 가려서,
+     * 양쪽이 한 번씩 댓글 수를 깎는 순간이 생긴다.
      */
     @Transactional
     public void deleteComment(Long commentId, Long memberId) {
-        Comment comment = commentRepository.findById(commentId)
+        Comment comment = commentRepository.findByIdForUpdate(commentId)
                 .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
         if (!comment.isOwnedBy(memberId)) {
             throw new CustomException(ErrorCode.COMMENT_FORBIDDEN);
