@@ -9,6 +9,7 @@ services:
   app:
     image: facenack-app:latest
     build: .
+    platform: linux/amd64   # EC2(t3.micro)가 x86_64라 어느 PC(ARM 맥 포함)에서 빌드해도 amd64로 만든다
     container_name: facenack-app
     restart: unless-stopped
     env_file: .env
