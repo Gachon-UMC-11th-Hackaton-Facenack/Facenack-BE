@@ -1,10 +1,12 @@
-# 배포용 (EC2 t3.micro + RDS MySQL + S3)
+# 배포용 (EC2 t3.micro + RDS MySQL + S3 + Caddy HTTPS)
 # - DB는 RDS를 쓰므로 MySQL 컨테이너는 없다. 접속 정보는 .env 의 DB_URL / DB_USERNAME / DB_PASSWORD.
 # - 생성 이미지는 S3(faceknack-images)에 저장 (prod 기본값). 인증은 .env 의 AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+# - 외부 공개는 caddy(80/443)만. 앱(8080)은 서버 안(127.0.0.1)에서만 접근 가능.
+#   주소: https://${DOMAIN}  (인증서는 Caddy가 자동 발급, 보안 그룹에 80·443 인바운드 필요)
 # - EC2는 메모리 1GB·디스크가 작아서 이미지는 노트북에서 빌드해 옮긴다:
 #     노트북: docker compose build
 #             docker save facenack-app:latest | gzip | ssh -i <키> ubuntu@<EC2> "gunzip | docker load"
-#     EC2:    cd ~/facenack && docker compose up -d
+#     EC2:    cd ~/facenack && docker compose up -d   (docker-compose.yml, Caddyfile, .env 가 같은 폴더에)
 services:
   app:
     image: facenack-app:latest
@@ -17,5 +19,27 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       # 1GB 서버: 힙을 메모리의 60%로 제한하고, OOM이면 종료 → restart 정책으로 다시 뜬다
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+      # Caddy 뒤에 있으므로 X-Forwarded-Proto 를 믿고 https 요청으로 인식한다 (Swagger 서버 주소 등)
+      SERVER_FORWARD_HEADERS_STRATEGY: native
     ports:
-      - "${APP_PORT:-80}:8080"
+      - "127.0.0.1:8080:8080"
+
+  caddy:
+    image: caddy:2.11-alpine
+    container_name: facenack-caddy
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: "${DOMAIN:?.env 에 DOMAIN 을 설정하세요 - 예 54-117-126-66.sslip.io}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
