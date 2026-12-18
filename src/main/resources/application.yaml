@@ -15,3 +15,12 @@ spring:
 gemini:
   api-key: ${GEMINI_API_KEY:}   # 없어도 서버는 뜨고, AI 호출 때 GEN500
   # base-url / match-model / image-model은 GeminiClient 기본값 사용
+
+
+facenack:
+  storage:
+    type: ${FACENACK_STORAGE_TYPE:local}           # 생성 이미지 저장소: local(서버 폴더) / s3. prod 기본값은 s3
+    local-dir: ${FACENACK_STORAGE_DIR:./uploads}   # type=local 일 때 저장 폴더
+    s3:
+      bucket: ${S3_BUCKET:faceknack-images}
+      region: ${AWS_REGION:ap-northeast-2}

@@ -11,3 +11,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+facenack:
+  storage:
+    type: ${FACENACK_STORAGE_TYPE:s3}   # 운영은 S3에 저장하고 공개 URL을 DB·응답에 넣는다
