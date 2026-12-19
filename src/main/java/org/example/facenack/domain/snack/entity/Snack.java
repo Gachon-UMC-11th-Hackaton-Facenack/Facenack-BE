@@ -41,6 +41,13 @@ public class Snack extends BaseEntity {
     @Column(name = "snack_image_url", nullable = false, length = 255)
     private String snackImageUrl;
 
+    /**
+     * 과자 봉투 사진 경로 (예: /snacks/packages/ace.png). 꽝은 봉투가 없어 snackImageUrl 과 같다.
+     * 운영 DB 는 NOT NULL(V8). 엔티티는 null 허용으로 두고 없으면 snackImageUrl 로 대신한다.
+     */
+    @Column(name = "package_image_url", length = 255)
+    private String packageImageUrl;
+
     /** 순한맛 문구 */
     @Column(name = "mild_message", nullable = false, columnDefinition = "TEXT")
     private String mildMessage;
@@ -63,5 +70,10 @@ public class Snack extends BaseEntity {
         this.mildMessage = mildMessage;
         this.spicyMessage = spicyMessage;
         this.grade = grade;
+    }
+
+    /** 봉투 사진 경로. 값이 없으면(테스트 데이터 등) 과자 사진 경로를 쓴다. */
+    public String packageImagePath() {
+        return packageImageUrl != null ? packageImageUrl : snackImageUrl;
     }
 }

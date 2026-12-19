@@ -146,12 +146,14 @@ public class GenerationService {
         return valid;
     }
 
-    private static List<GenerationCreateResponse.Ranking> toRankingResponse(List<GeminiClient.Pick> ranked,
-                                                                            Map<Long, Snack> snacks) {
+    private List<GenerationCreateResponse.Ranking> toRankingResponse(List<GeminiClient.Pick> ranked,
+                                                                     Map<Long, Snack> snacks) {
         List<GenerationCreateResponse.Ranking> rankings = new ArrayList<>();
         for (int i = 0; i < ranked.size(); i++) {
             GeminiClient.Pick p = ranked.get(i);
-            rankings.add(new GenerationCreateResponse.Ranking(i + 1, p.snackId(), snacks.get(p.snackId()).getName(), p.similarity()));
+            Snack snack = snacks.get(p.snackId());
+            rankings.add(new GenerationCreateResponse.Ranking(i + 1, p.snackId(), snack.getName(), p.similarity(),
+                    imageStorage.urlOf(snack.packageImagePath())));
         }
         return rankings;
     }
