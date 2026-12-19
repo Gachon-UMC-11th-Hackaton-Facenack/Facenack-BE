@@ -1,6 +1,7 @@
 -- 로컬 테스트용 과자 초기 데이터 (local 프로필에서만 실행)
 -- 운영은 db/migration/V5__add_generation_snack.sql 에 같은 데이터가 있다. 둘 다 같이 고칠 것.
 -- 과자 사진은 src/main/resources/static/snacks/ 에 있고 /snacks/파일명 으로 접근할 수 있다.
+-- 봉투 사진은 static/snacks/packages/ 에 있다 (파일 끝 UPDATE 참고).
 
 INSERT INTO snack (name, match_rule, snack_prompt, snack_image_url, mild_message, spicy_message, grade, created_at, updated_at)
 VALUES
@@ -399,3 +400,13 @@ VALUES
  'BLANK',
  CURRENT_TIMESTAMP,
  CURRENT_TIMESTAMP);
+
+-- 봉투 사진 (운영은 V8__add_snack_package_image_url.sql 과 같은 규칙)
+-- /snacks/ace.jpg → /snacks/packages/ace.png, 꽝은 봉투가 없어 과자 사진 그대로
+UPDATE snack
+SET package_image_url = REPLACE(REPLACE(snack_image_url, '/snacks/', '/snacks/packages/'), '.jpg', '.png')
+WHERE grade <> 'BLANK';
+
+UPDATE snack
+SET package_image_url = snack_image_url
+WHERE grade = 'BLANK';
