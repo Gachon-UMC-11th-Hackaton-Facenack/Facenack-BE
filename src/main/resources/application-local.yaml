@@ -1,4 +1,9 @@
 spring:
+  # IntelliJ / gradlew bootRun 으로 실행해도 프로젝트 루트의 .env(JWT_SECRET, GEMINI_API_KEY 등)를 읽는다.
+  # .env 가 없으면 무시. DB는 아래 H2 설정이 우선이라 .env 의 DB_URL(RDS)은 로컬에서 쓰이지 않는다.
+  config:
+    import: optional:file:.env[.properties]
+
   datasource:
     url: jdbc:h2:mem:facenack;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
     username: sa
@@ -8,9 +13,19 @@ spring:
     hibernate:
       ddl-auto: create-drop   # 로컬 환경: 엔티티 기준으로 스키마 자동 생성
     show-sql: true
+    defer-datasource-initialization: true   # 테이블 생성 후에 초기 데이터 SQL 실행
     properties:
       hibernate:
         format_sql: true
+
+  # 로컬 초기 데이터: 과자 36종 + 테스트 회원(test1, test2 / test1234)
+  sql:
+    init:
+      mode: always
+      data-locations:
+        - classpath:db/local/snack-data.sql
+        - classpath:db/local/member-data.sql
+      encoding: UTF-8
 
   # flyway : 로컬에서는 사용 x
   flyway:
