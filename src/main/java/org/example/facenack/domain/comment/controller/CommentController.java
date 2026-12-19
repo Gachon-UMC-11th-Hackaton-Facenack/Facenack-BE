@@ -1,5 +1,6 @@
 package org.example.facenack.domain.comment.controller;
 
+import org.example.facenack.domain.comment.controller.docs.CommentControllerDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.comment.dto.CommentCreateRequest;
@@ -30,11 +31,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
-public class CommentController {
+public class CommentController implements CommentControllerDocs {
 
     private final CommentService commentService;
 
     @GetMapping("/posts/{postId}/comments")
+    @Override
     public ResponseEntity<ApiResponse<CommentListResponse>> getComments(
             @PathVariable("postId") Long postId,
             @AuthenticationPrincipal AuthenticatedMember member) {
@@ -44,6 +46,7 @@ public class CommentController {
 
     /** 댓글 작성. 커뮤니티에서 유일하게 201 을 쓰는 곳이다. */
     @PostMapping("/posts/{postId}/comments")
+    @Override
     public ResponseEntity<ApiResponse<CommentCreateResponse>> createComment(
             @PathVariable("postId") Long postId,
             @AuthenticationPrincipal AuthenticatedMember member,
@@ -53,6 +56,7 @@ public class CommentController {
     }
 
     @DeleteMapping("/comments/{commentId}")
+    @Override
     public ResponseEntity<ApiResponse<Void>> deleteComment(
             @PathVariable("commentId") Long commentId,
             @AuthenticationPrincipal AuthenticatedMember member) {

@@ -1,5 +1,6 @@
 package org.example.facenack.domain.snack.controller;
 
+import org.example.facenack.domain.snack.controller.docs.SnackCollectionControllerDocs;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.snack.dto.SnackCollectionResponse;
 import org.example.facenack.domain.snack.service.SnackCollectionService;
@@ -16,11 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/users/me")
 @RequiredArgsConstructor
-public class SnackCollectionController {
+public class SnackCollectionController implements SnackCollectionControllerDocs {
 
     private final SnackCollectionService snackCollectionService;
 
     @GetMapping("/snack-collections")
+    @Override
     public ResponseEntity<ApiResponse<SnackCollectionResponse>> getSnackCollections(
             @AuthenticationPrincipal AuthenticatedMember member) {
         return ApiResponse.success(SuccessCode.OK, snackCollectionService.getSnackCollection(member.memberId()));

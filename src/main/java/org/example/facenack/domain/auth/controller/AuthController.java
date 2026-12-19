@@ -1,5 +1,6 @@
 package org.example.facenack.domain.auth.controller;
 
+import org.example.facenack.domain.auth.controller.docs.AuthControllerDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.auth.dto.MemberLoginRequest;
@@ -16,16 +17,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-public class AuthController {
+public class    AuthController implements AuthControllerDocs {
 
     private final AuthService authService;
 
     @PostMapping("/login")
+    @Override
     public ResponseEntity<ApiResponse<MemberLoginResponse>> login(@Valid @RequestBody MemberLoginRequest request) {
         return ApiResponse.success(SuccessCode.OK, authService.login(request));
     }
 
     @PostMapping("/logout")
+    @Override
     public ResponseEntity<ApiResponse<Void>> logout() {
         return ApiResponse.success(SuccessCode.OK);
     }
