@@ -16,7 +16,7 @@ import java.util.UUID;
  * 로컬 개발용 저장소 (facenack.storage.type=local, 기본값). 운영은 S3ImageStorage.
  * <ul>
  *   <li>생성 결과: 서버 폴더(./uploads)에 UUID 이름으로 저장하고 /images/** 로 서빙</li>
- *   <li>초기 데이터 이미지(과자 사진·마스코트): resources/static 에서 읽고 그대로 서빙</li>
+ *   <li>초기 데이터 이미지(과자 사진·스타일 참고 이미지): resources/static 에서 읽고 그대로 서빙</li>
  * </ul>
  */
 @Component
