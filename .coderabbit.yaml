@@ -1,13 +1,48 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 language: "ko-KR"
+tone_instructions: "짧고 쉬운 한국어로 말해 주세요. 핵심부터 말하고, 근거는 파일 경로와 함께 한 줄로 덧붙여 주세요."
 
 reviews:
   profile: "chill"
   request_changes_workflow: false
+
+  # PR 본문 맨 위 요약: 변경이 많아도 1분 안에 핵심을 파악할 수 있게
   high_level_summary: true
+  high_level_summary_instructions: |
+    아래 형식 그대로, 한국어로 짧게 써 주세요. 각 항목은 한 줄이고, 없는 항목은 빼 주세요.
+
+    ### 한 줄 요약
+    - 이 PR 이 무엇을 왜 바꾸는지 한 문장
+
+    ### 핵심 변경 (최대 5개, 중요한 순서)
+    - [도메인] 무엇이 → 어떻게 바뀌었는지
+
+    ### API 변경
+    - `METHOD /경로`: 추가 / 요청·응답 필드 변경 / 삭제 (프론트가 알아야 할 것 위주)
+
+    ### DB 변경
+    - Flyway 파일 이름과 바뀌는 테이블·컬럼, 운영 데이터 영향
+
+    ### 리뷰어가 꼭 볼 곳 (최대 3개)
+    - `파일 경로`: 이유 한 줄
+
+    ### 위험도
+    - 낮음 / 보통 / 높음 중 하나와 이유 한 줄 (배포, 마이그레이션, 인증, 외부 API 영향 기준)
+
+    테스트 코드만 바뀐 파일, 이미지·시드 데이터 같은 단순 파일은 핵심 변경에 넣지 말고 "기타: N개 파일" 로 묶어 주세요.
+  high_level_summary_in_walkthrough: false
   review_status: true
-  collapse_walkthrough: false
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: true
   poem: false
+  in_progress_fortune: false
+  path_filters:
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.jpeg"
+    - "!uploads/**"
   auto_review:
     enabled: true
     drafts: false
