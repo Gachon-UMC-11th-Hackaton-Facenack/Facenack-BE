@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -98,7 +99,7 @@ class GenerationServiceTest {
         when(imageStorage.read("/snacks/3.jpg")).thenReturn(snackPhoto);
         when(ai.generate(any(), eq(snackPhoto), eq("prompt-3"), anyInt())).thenReturn(jpeg());
         when(imageStorage.saveJpeg(any(), eq("generations"))).thenReturn("/images/generations/a.jpg");
-        when(imageStorage.urlOf("/snacks/3.jpg")).thenReturn("https://bucket/snacks/3.jpg");
+        when(imageStorage.urlOf(anyString())).thenAnswer(inv -> "https://bucket" + inv.getArgument(0));
 
         GenerationCreateResponse res = service.create(MEMBER_ID, photo);
 
@@ -108,6 +109,9 @@ class GenerationServiceTest {
         assertThat(res.snack().snackGrade()).isEqualTo("RARE");
         assertThat(res.rankings()).extracting(GenerationCreateResponse.Ranking::snackId).containsExactly(3L, 1L, 2L);
         assertThat(res.rankings()).extracting(GenerationCreateResponse.Ranking::similarity).containsExactly(90, 70, 50);
+        assertThat(res.rankings()).extracting(GenerationCreateResponse.Ranking::packageImageUrl).containsExactly(
+                "https://bucket/snacks/packages/3.png", "https://bucket/snacks/packages/1.png",
+                "https://bucket/snacks/packages/2.png");
         assertThat(res.reasons()).extracting(GenerationCreateResponse.Reason::title).containsExactly("t1", "t2", "t3");
         assertThat(res.messages().mild()).isEqualTo("mild-3");
         assertThat(res.resultImageUrl()).isEqualTo("/images/generations/a.jpg");
@@ -122,6 +126,22 @@ class GenerationServiceTest {
         ArgumentCaptor<List<GenerationReason>> reasons = ArgumentCaptor.forClass(List.class);
         verify(reasonRepository).saveAll(reasons.capture());
         assertThat(reasons.getValue()).extracting(GenerationReason::getTitle).containsExactly("t1", "t2", "t3");
+    }
+
+    @Test
+    void blankRankingUsesSnackPhotoAsPackageImage() throws Exception {
+        when(ai.analyze(any(), anyList())).thenReturn(new GeminiClient.Analysis(true,
+                List.of(pick(1L, 90), pick(4L, 70)), REASONS));
+        when(imageStorage.read("/snacks/1.jpg")).thenReturn(new byte[]{9});
+        when(ai.generate(any(), any(), any(), anyInt())).thenReturn(jpeg());
+        when(imageStorage.saveJpeg(any(), eq("generations"))).thenReturn("/images/generations/b.jpg");
+        when(imageStorage.urlOf(anyString())).thenAnswer(inv -> "https://bucket" + inv.getArgument(0));
+
+        GenerationCreateResponse res = service.create(MEMBER_ID, photo);
+
+        assertThat(res.snack().imageUrl()).isEqualTo("https://bucket/snacks/1.jpg");
+        assertThat(res.rankings()).extracting(GenerationCreateResponse.Ranking::packageImageUrl).containsExactly(
+                "https://bucket/snacks/packages/1.png", "https://bucket/snacks/4.jpg");
     }
 
     @Test
@@ -190,6 +210,9 @@ class GenerationServiceTest {
     private static Snack snack(long id, String name, SnackGrade grade) {
         Snack s = new Snack(name, "rule-" + id, "prompt-" + id, "/snacks/" + id + ".jpg", "mild-" + id, "spicy-" + id, grade);
         ReflectionTestUtils.setField(s, "snackId", id);
+        // 운영 데이터와 같은 규칙: 꽝은 봉투 사진 = 과자 사진
+        ReflectionTestUtils.setField(s, "packageImageUrl",
+                grade == SnackGrade.BLANK ? "/snacks/" + id + ".jpg" : "/snacks/packages/" + id + ".png");
         return s;
     }
 }
