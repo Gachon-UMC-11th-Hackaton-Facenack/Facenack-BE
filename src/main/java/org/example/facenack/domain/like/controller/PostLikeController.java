@@ -1,5 +1,6 @@
 package org.example.facenack.domain.like.controller;
 
+import org.example.facenack.domain.like.controller.docs.PostLikeControllerDocs;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.like.dto.PostLikeResponse;
 import org.example.facenack.domain.like.service.PostLikeService;
@@ -23,11 +24,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/posts/{postId}/likes")
 @RequiredArgsConstructor
-public class PostLikeController {
+public class PostLikeController implements PostLikeControllerDocs {
 
     private final PostLikeService postLikeService;
 
     @PostMapping
+    @Override
     public ResponseEntity<ApiResponse<PostLikeResponse>> like(
             @PathVariable("postId") Long postId,
             @AuthenticationPrincipal AuthenticatedMember member) {
@@ -35,6 +37,7 @@ public class PostLikeController {
     }
 
     @DeleteMapping
+    @Override
     public ResponseEntity<ApiResponse<PostLikeResponse>> unlike(
             @PathVariable("postId") Long postId,
             @AuthenticationPrincipal AuthenticatedMember member) {

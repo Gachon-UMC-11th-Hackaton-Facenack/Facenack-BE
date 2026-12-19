@@ -1,0 +1,102 @@
+# CD: main 에 머지(push)되면 테스트 → 도커 이미지 빌드 → EC2 로 옮겨서 재배포한다.
+#
+# 필요한 저장소 Secrets (Settings → Secrets and variables → Actions)
+#   EC2_HOST     : EC2 공인 IP 또는 도메인 (예: 54.117.126.66)
+#   EC2_USER     : SSH 사용자 (ubuntu)
+#   EC2_SSH_KEY  : EC2 접속용 .pem 파일 내용 전체
+#
+# 앱 비밀값(.env: DB, JWT, Gemini, AWS 키)은 EC2 의 ~/facenack/.env 에만 있고 여기서는 다루지 않는다.
+# EC2(t3.micro)는 메모리·디스크가 작아서 이미지는 GitHub 러너에서 빌드해 압축 전송한다.
+# 새 버전이 뜨지 않으면 직전 이미지(facenack-app:prev)로 자동으로 되돌린다.
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # Actions 탭에서 수동 재배포
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false   # 배포 도중에 끊지 않고 순서대로
+
+permissions:
+  contents: read
+
+env:
+  APP_DIR: facenack
+  IMAGE: facenack-app
+
+jobs:
+  deploy:
+    name: EC2 배포
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: 테스트
+        run: |
+          chmod +x gradlew
+          ./gradlew test --no-daemon
+
+      - name: 도커 이미지 빌드
+        run: |
+          docker build --platform linux/amd64 -t $IMAGE:latest .
+          docker save $IMAGE:latest | gzip > image.tar.gz
+          ls -lh image.tar.gz
+
+      - name: SSH 준비
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH=ssh -i $HOME/.ssh/ec2.pem ${{ secrets.EC2_USER }}@$EC2_HOST" >> $GITHUB_ENV
+          echo "SCP_DEST=${{ secrets.EC2_USER }}@$EC2_HOST" >> $GITHUB_ENV
+
+      - name: 직전 버전 보관 (롤백용)
+        run: |
+          $SSH "docker image inspect $IMAGE:latest >/dev/null 2>&1 \
+            && { docker rmi $IMAGE:prev >/dev/null 2>&1 || true; docker tag $IMAGE:latest $IMAGE:prev; } \
+            || echo '기존 이미지 없음'; df -h / | tail -1"
+
+      - name: 이미지와 설정 파일 전송
+        run: |
+          $SSH "gunzip | docker load" < image.tar.gz
+          scp -i ~/.ssh/ec2.pem docker-compose.yml Caddyfile $SCP_DEST:~/$APP_DIR/
+
+      - name: 재시작
+        run: |
+          $SSH "cd ~/$APP_DIR && docker compose up -d --no-build"
+
+      - name: 헬스 체크 (실패하면 직전 버전으로 롤백)
+        run: |
+          for i in $(seq 1 30); do
+            code=$($SSH "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v3/api-docs" || true)
+            if [ "$code" = "200" ]; then
+              echo "새 버전 정상 (시도 $i)"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::새 버전이 150초 안에 뜨지 않아 직전 버전으로 되돌립니다."
+          $SSH "docker logs --tail 80 facenack-app" || true
+          $SSH "cd ~/$APP_DIR && docker tag $IMAGE:prev $IMAGE:latest && docker compose up -d --no-build app"
+          exit 1
+
+      - name: 정리
+        if: always()
+        run: |
+          $SSH "docker image prune -f >/dev/null; docker ps --format '{{.Names}} {{.Status}}'; df -h / | tail -1" || true
+          rm -f ~/.ssh/ec2.pem image.tar.gz

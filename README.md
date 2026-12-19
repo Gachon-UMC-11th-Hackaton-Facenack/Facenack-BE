@@ -53,8 +53,16 @@ Gachon UMC 11th Hackathon · Backend Repository
 | ORM / Migration | Spring Data JPA, Flyway |
 | Build | Gradle |
 | Etc | Lombok |
-| AI | <!-- 사용 모델/API 확정 후 작성 --> |
-| Infra | <!-- 배포 환경 확정 후 작성 --> |
+| AI | Google Gemini (`gemini-3.1-flash-lite` 분석, `gemini-nano-banana-3` 생성) |
+| Infra | AWS EC2 · RDS MySQL 8.4 · S3, Docker Compose, Caddy (HTTPS) |
+| CI/CD | GitHub Actions |
+| Docs | Swagger (springdoc) — `/swagger-ui.html` |
+
+<br>
+
+## 🏗 아키텍처
+
+![Facenack 아키텍처](docs/images/architecture.png)
 
 <br>
 
@@ -65,18 +73,24 @@ Gachon UMC 11th Hackathon · Backend Repository
 ```
 src/main/java/org/example/facenack
 ├── domain
+│   ├── auth          # 로그인 (JWT)
 │   ├── member        # 회원
-│   ├── snack         # 과자
+│   ├── snack         # 과자 · 과자 도감
 │   ├── generation    # 얼굴 분석 + 이미지 생성
 │   ├── post          # 게시글
 │   ├── comment       # 댓글
-│   └── like          # 좋아요
+│   ├── like          # 좋아요
+│   └── report        # 신고
 │       ├── controller
+│       │   └── docs  # Swagger 명세 인터페이스
 │       ├── service
 │       ├── repository
 │       ├── entity
 │       └── dto
 └── global
+    ├── ai            # GeminiClient (얼굴 분석 · 이미지 생성)
+    ├── security      # JWT 필터, SecurityConfig
+    ├── storage       # 이미지 저장소 (S3 / 로컬)
     ├── code          # BaseCode, SuccessCode, ErrorCode
     ├── common        # ApiResponse (공통 응답 포맷)
     ├── config        # 설정 클래스
