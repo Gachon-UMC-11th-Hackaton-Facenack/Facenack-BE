@@ -1,5 +1,6 @@
 package org.example.facenack.domain.report.controller;
 
+import org.example.facenack.domain.report.controller.docs.ReportControllerDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.report.dto.ReportRequest;
@@ -19,11 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
-public class ReportController {
+public class ReportController implements ReportControllerDocs {
 
     private final ReportService reportService;
 
     @PostMapping("/posts/{postId}/reports")
+    @Override
     public ResponseEntity<ApiResponse<ReportResponse>> reportPost(
             @PathVariable("postId") Long postId,
             @AuthenticationPrincipal AuthenticatedMember member,
@@ -33,6 +35,7 @@ public class ReportController {
     }
 
     @PostMapping("/comments/{commentId}/reports")
+    @Override
     public ResponseEntity<ApiResponse<ReportResponse>> reportComment(
             @PathVariable("commentId") Long commentId,
             @AuthenticationPrincipal AuthenticatedMember member,

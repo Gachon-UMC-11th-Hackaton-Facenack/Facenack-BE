@@ -24,3 +24,8 @@ facenack:
     s3:
       bucket: ${S3_BUCKET:faceknack-images}
       region: ${AWS_REGION:ap-northeast-2}
+
+springdoc:
+  swagger-ui:
+    tags-sorter: alpha          # Swagger 태그를 "1. 인증", "2. 회원" ... 순서로
+    operations-sorter: method

@@ -1,5 +1,6 @@
 package org.example.facenack.domain.member.controller;
 
+import org.example.facenack.domain.member.controller.docs.MemberControllerDocs;
 import jakarta.validation.Valid;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -25,17 +26,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/members")
 @RequiredArgsConstructor
-public class MemberController {
+public class MemberController implements MemberControllerDocs {
 
     private final MemberService memberService;
     private final Validator validator;
 
     @PostMapping("/signup")
+    @Override
     public ResponseEntity<ApiResponse<MemberSignupResponse>> signup(@Valid @RequestBody MemberSignupRequest request) {
         return ApiResponse.success(SuccessCode.CREATED, memberService.signup(request));
     }
 
     @GetMapping("/check-login-id")
+    @Override
     public ResponseEntity<ApiResponse<MemberLoginIdCheckResponse>> checkLoginId(
             @Valid @ModelAttribute MemberLoginIdCheckRequest request) {
         return ApiResponse.success(SuccessCode.OK,
@@ -43,6 +46,7 @@ public class MemberController {
     }
 
     @GetMapping("/check-nickname")
+    @Override
     public ResponseEntity<ApiResponse<MemberNicknameCheckResponse>> checkNickname(
             @RequestParam("nickname") String nickname) {
         var violations = validator.validate(new MemberNicknameCheckRequest(nickname));

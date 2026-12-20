@@ -1,5 +1,6 @@
 package org.example.facenack.domain.post.controller;
 
+import org.example.facenack.domain.post.controller.docs.MyPostControllerDocs;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.post.dto.MyPostsResponse;
 import org.example.facenack.domain.post.service.MyPostService;
@@ -15,11 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/me")
 @RequiredArgsConstructor
-public class MyPostController {
+public class MyPostController implements MyPostControllerDocs {
 
     private final MyPostService myPostService;
 
     @GetMapping("/posts")
+    @Override
     public ResponseEntity<ApiResponse<MyPostsResponse>> getMyPosts(
             @AuthenticationPrincipal AuthenticatedMember member) {
         return ApiResponse.success(SuccessCode.OK, myPostService.getMyPosts(member.memberId()));
