@@ -1,5 +1,6 @@
 package org.example.facenack.domain.post.controller;
 
+import org.example.facenack.domain.post.controller.docs.PostControllerDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.post.dto.PostCreateRequest;
@@ -33,13 +34,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
-public class PostController {
+public class PostController implements PostControllerDocs {
 
     private final PostService postService;
     private final PostCreateService postCreateService;
 
     /** 게시글 작성. 본문과 이미지는 받지 않고 generationId 로 생성 결과에서 가져온다. */
     @PostMapping
+    @Override
     public ResponseEntity<ApiResponse<PostCreateResponse>> createPost(
             @Valid @RequestBody PostCreateRequest request,
             @AuthenticationPrincipal AuthenticatedMember member) {
@@ -49,6 +51,7 @@ public class PostController {
 
     /** 커뮤니티 목록. 쿼리 파라미터는 {@code @ModelAttribute} 로 묶어 받는다. */
     @GetMapping
+    @Override
     public ResponseEntity<ApiResponse<PostListResponse>> getPosts(
             @Valid @ModelAttribute PostListRequest request,
             @AuthenticationPrincipal AuthenticatedMember member) {
@@ -56,6 +59,7 @@ public class PostController {
     }
 
     @GetMapping("/{postId}")
+    @Override
     public ResponseEntity<ApiResponse<PostDetailResponse>> getPost(
             @PathVariable("postId") Long postId,
             @AuthenticationPrincipal AuthenticatedMember member) {
@@ -64,6 +68,7 @@ public class PostController {
 
     /** 게시물 삭제. 작성자만 가능하며 응답 본문은 비어 있다. */
     @DeleteMapping("/{postId}")
+    @Override
     public ResponseEntity<ApiResponse<Void>> deletePost(
             @PathVariable("postId") Long postId,
             @AuthenticationPrincipal AuthenticatedMember member) {

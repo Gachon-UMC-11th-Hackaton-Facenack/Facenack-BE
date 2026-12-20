@@ -1,5 +1,6 @@
 package org.example.facenack.domain.generation.controller;
 
+import org.example.facenack.domain.generation.controller.docs.GenerationControllerDocs;
 import lombok.RequiredArgsConstructor;
 import org.example.facenack.domain.generation.dto.GenerationCreateResponse;
 import org.example.facenack.domain.generation.service.GenerationService;
@@ -21,11 +22,12 @@ import java.io.IOException;
 @RestController
 @RequestMapping("/api/generations")
 @RequiredArgsConstructor
-public class GenerationController {
+public class GenerationController implements GenerationControllerDocs {
 
     private final GenerationService generationService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Override
     public ResponseEntity<ApiResponse<GenerationCreateResponse>> create(
             @AuthenticationPrincipal AuthenticatedMember member,
             @RequestParam("image") MultipartFile image) throws IOException {
